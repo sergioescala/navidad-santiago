@@ -16,12 +16,12 @@ Animación interactiva en pixel art estilo 16-bit de una nochebuena de verano en
 
 https://sergioescala.github.io/navidad-santiago/new-year.html
 
-![Año Nuevo en Santiago — animación pixel art de medianoche](ano-nuevo-santiago-medianoche.gif)
+![Año Nuevo en Santiago — animación de medianoche con la pantalla LED de la Torre Entel](ano-nuevo-santiago-medianoche.gif)
 
-La Torre Entel al atardecer y, en el modo **Medianoche**, fuegos artificiales y una cuenta regresiva en la tele que da paso a **2027**.
+La Torre Entel y su pantalla LED al atardecer. En **Medianoche**, los fuegos artificiales iluminan la ciudad mientras la torre y la tele muestran la misma cuenta regresiva.
 
 ### Detalles de la escena
-- **Vista de Santiago**: Torre Entel y Cordillera de los Andes al atardecer; al cambiar a **Medianoche**, el cielo se llena de fuegos artificiales.
+- **Vista de Santiago**: Torre Entel y Cordillera de los Andes al atardecer. La pantalla LED envolvente de la torre muestra una «e» celeste con un paréntesis naranja; en **Medianoche**, se sincroniza con la tele y el cielo se llena de fuegos artificiales.
 - **Living de Año Nuevo**: Globos que se balancean atados a ambos lados del mueble de la tele, router, consola, champán para el brindis, confeti, serpentinas y lentes de 2027. En la ventana cuelga la guirnalda **HAPPY NEW YEAR 2027**.
 - **Terraza y asado**: Personajes con gorros de fiesta plateados, parrilla encendida y el quiltro descansando en el living.
-- **Televisión y controles**: Al atardecer la tele muestra la previa. En **Medianoche** cuenta de 10 a 1 y muestra **2027** durante 3 segundos, sin pasar por 00. Puedes activar música y efectos, pausar la escena y exportarla como **PNG (4×)** o **GIF animado (13 s, sin audio)**.
+- **Televisión y controles**: Al atardecer, la tele muestra la previa y la torre no cuenta. En **Medianoche**, ambas pantallas cuentan de 10 a 1 y saltan directo a **2027** durante 3 segundos, sin mostrar 00. Puedes activar música y efectos, pausar la escena y exportarla como **PNG (4×)** o **GIF animado (13 s, sin audio)**.
