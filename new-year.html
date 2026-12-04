@@ -103,6 +103,9 @@
     .control-short, .lights-picker-icon { display:none; }
     .lights-picker { position:relative; border-radius:6px; }
     .lights-picker select { appearance:auto; }
+    .tv-picker select:disabled { cursor:default; }
+    @media (min-width:601px) { .tv-picker select:disabled { opacity:.55; } }
+    .tv-picker.is-disabled .lights-picker-icon { opacity:.55; }
     .heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; column-gap:18px; row-gap:6px; }
     h1 { margin:0; font-size:clamp(1.30rem,3.6vw,2rem); font-weight:720; letter-spacing:-.045em; line-height:1.12; }
     .title-kind { white-space:nowrap; color:#efc47d; font-size:.52em; font-weight:650; letter-spacing:.025em; }
@@ -184,6 +187,14 @@
         <button type="button" id="sound-toggle" aria-label="Sonido: apagado" aria-pressed="false" title="Activar o silenciar el sonido"><span class="control-full" id="sound-label">Sonido: apagado</span><span class="control-short" id="sound-icon" aria-hidden="true">♪</span></button>
         <button type="button" id="export-png" title="Descargar imagen PNG 4×">PNG</button>
         <button type="button" id="export-gif" title="Exportar GIF animado (13 s)">GIF</button>
+        <div class="lights-picker tv-picker">
+          <span class="lights-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m9 3 3 3 3-3M8 21h8"/></svg></span>
+          <select id="tv-caption" aria-label="Texto de la tele al atardecer" title="Texto de la tele al atardecer">
+            <option value="PREVIA">TV: PREVIA</option>
+            <option value="EN VIVO">TV: EN VIVO</option>
+            <option value="FIESTA">TV: FIESTA</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -208,7 +219,7 @@
         </div>
         <div>
           <dt>Televisión y controles</dt>
-          <dd>En Atardecer, la tele muestra la previa y la torre no cuenta. En Medianoche, ambas pantallas cuentan de 10 a 1 y saltan directo a 2027 durante tres segundos, sin mostrar 00. Puedes activar el audio, pausar la escena o descargarla en PNG y GIF.</dd>
+          <dd>En Atardecer, el menú de la tele te deja elegir PREVIA, EN VIVO o FIESTA; la torre no cuenta. En Medianoche, ambas pantallas cuentan de 10 a 1 y saltan directo a 2027 durante tres segundos, sin mostrar 00. Puedes activar el audio, pausar la escena o descargarla en PNG y GIF.</dd>
         </div>
       </dl>
     </section>
@@ -1450,7 +1461,9 @@
         'V': ['101','101','101','101','010'], 'I': ['111','010','010','010','111'],
         'O': ['111','101','101','101','111'],
         'P': ['110','101','110','100','100'], 'R': ['110','101','110','101','101'],
-        'E': ['111','100','110','100','111'], 'A': ['010','101','111','101','101']
+        'E': ['111','100','110','100','111'], 'A': ['010','101','111','101','101'],
+        'N': ['101','111','111','111','101'], 'F': ['111','100','110','100','100'],
+        'S': ['111','100','111','001','111'], 'T': ['111','010','010','010','010']
       };
 
       const TV_YEAR_FONT={
@@ -1517,9 +1530,12 @@
         const c=hex, tv=partyPhase(t);
         const liveRed=c('#c84a67'), pale=c('#fff2d9');
         function words(word,x,y,scale,col){
-          [...word].forEach((ch,i)=>TV_GLYPHS[ch].forEach((row,j)=>[...row].forEach((v,k)=>{
-            if(v==='1') buf.rect(x+(i*4+k)*scale,y+j*scale,scale,scale,col);
-          })));
+          [...word].forEach((ch,i)=>{
+            if (ch === ' ') return;
+            TV_GLYPHS[ch].forEach((row,j)=>[...row].forEach((v,k)=>{
+              if(v==='1') buf.rect(x+(i*4+k)*scale,y+j*scale,scale,scale,col);
+            }));
+          });
         }
         // A little spill from the set, stronger at night.
         drawDitheredGlow(buf,24,65,8,c('#68b8f9'),isNight?.24:.11);
@@ -1561,7 +1577,8 @@
         buf.hline(49,74,67,c('#504a86'));
         if(!isNight){
           // The broadcast is live, but the clock only starts in Midnight mode.
-          words('PREVIA',51,56,1,c('#ffdfa0'));
+          const captionX = 62 - Math.floor((tvCaption.length * 4 - 1) / 2);
+          words(tvCaption, captionX, 56, 1, c('#ffdfa0'));
           for(let x=50;x<=73;x++){
             if((x+Math.floor(t*5))%8<5)buf.set(x,65,c('#88b2cf'));
           }
@@ -2770,6 +2787,8 @@
       }
 
       let duskMode = 'atardecer';
+      const TV_CAPTIONS = ['PREVIA', 'EN VIVO', 'FIESTA'];
+      let tvCaption = TV_CAPTIONS[0];
       let isPlaying = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       let animTime = 0;
 
@@ -2949,6 +2968,12 @@
       // --- UI Controls ---
       const badgeLabel = document.getElementById('badge-label');
       const sceneBtns = document.querySelectorAll('[data-scene]');
+      const tvCaptionPicker = document.getElementById('tv-caption');
+      tvCaptionPicker.addEventListener('change', () => {
+        if (duskMode !== 'atardecer' || !TV_CAPTIONS.includes(tvCaptionPicker.value)) return;
+        tvCaption = tvCaptionPicker.value;
+        renderFrameAt(animTime);
+      });
       const playBtn = document.getElementById('play-toggle');
       const soundBtn = document.getElementById('sound-toggle');
       const pngBtn = document.getElementById('export-png');
@@ -3205,6 +3230,10 @@
 
       sceneBtns.forEach(btn => btn.addEventListener('click', () => {
         duskMode = btn.dataset.scene;
+        const captionIsLocked = duskMode !== 'atardecer';
+        tvCaptionPicker.disabled = captionIsLocked;
+        tvCaptionPicker.parentElement.classList.toggle('is-disabled', captionIsLocked);
+        tvCaptionPicker.title = captionIsLocked ? 'Disponible en Atardecer' : 'Texto de la tele al atardecer';
         const label = duskMode === 'atardecer' ? 'Atardecer' : 'Medianoche';
         badgeLabel.textContent = `Año Nuevo en Santiago · ${label}`;
         sceneBtns.forEach(b => {
