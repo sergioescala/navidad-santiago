@@ -1552,18 +1552,28 @@
         }
       }
 
-      function drawPartyHat(buf,x,y,base,shade,rim,tilt) {
-        const c=hex;
+      function drawPartyHat(buf,x,y,tilt,t,phase) {
+        const outline=hex('#4a4b61'), steel=hex('#8f9eb6'), satin=hex('#c2cbd8');
+        const pearl=hex('#edf3fb'), white=hex('#fffdf7');
         for(let dy=0;dy<10;dy++){
           const center=x+Math.round(tilt*(1-dy/9)),w=Math.floor(dy*.47);
-          buf.hline(center-w,center+w,y+dy,c(base));
-          if(w>1)buf.set(center+w,y+dy,c(shade));
-          if(dy===5||dy===8)buf.hline(center-w,center+w-1,y+dy,c(rim));
+          const left=center-w,right=center+w, row=y+dy;
+          buf.hline(left,right,row,dy<3?pearl:satin);
+          if(w>=1){
+            buf.set(right,row,w>1?outline:steel);
+            buf.set(left,row,pearl);
+          }
+          if(w>=2)buf.set(left+1,row,dy%3===1?white:pearl);
+          if(dy===6)buf.hline(left+1,right-1,row,hex('#a4aec1'));
         }
-        buf.hline(x-4,x+4,y+9,c(shade));
-        buf.hline(x-3,x+2,y+8,c(rim));
+        buf.hline(x-4,x+4,y+9,outline);
+        buf.hline(x-4,x+3,y+8,pearl);
+        buf.hline(x-2,x+1,y+8,white);
         const tip=x+tilt;
-        buf.set(tip-1,y-1,c(rim));buf.set(tip,y-2,c('#fff6c5'));buf.set(tip+1,y-1,c(rim));
+        const glint=.24+.16*(.5+.5*Math.sin(t*2.1+phase));
+        drawDitheredGlow(buf,tip,y-2,2.5,pearl,glint);
+        buf.set(tip,y-3,pearl);buf.set(tip-1,y-2,pearl);
+        buf.set(tip,y-2,white);buf.set(tip+1,y-2,pearl);
       }
 
       function drawWindowReflections(buf,t,isNight) {
@@ -2082,7 +2092,7 @@
         }
         buf.drawSprite(hx, hy + 12 + headBob, HOST_TALL_SPRITE.slice(12, 35), HOST_PAL);
         buf.drawSprite(hx, hy + headBob, lookingAtHer ? HOST_HEAD_LEFT : HOST_TALL_SPRITE.slice(0, 12), HOST_PAL);
-        drawPartyHat(buf,hx+(lookingAtHer?10:13),hy+headBob-8,'#526ebe','#2e437f','#f8cb70',-3);
+        drawPartyHat(buf,hx+(lookingAtHer?10:13),hy+headBob-8,-3,t,1.7);
 
         // Natural subtle blink every ~4.9s
         const hBlink = (t + 0.7) % 4.9;
@@ -2263,7 +2273,7 @@
 
         // Draw base seated sprite
         buf.drawSprite(wx, wy, WOMAN_SPRITE, WOMAN_PAL);
-        drawPartyHat(buf,wx+9,wy-8,'#9966a2','#704575','#f7c87a',-3);
+        drawPartyHat(buf,wx+9,wy-8,-3,t,.4);
 
         // Soft closed eyelid during blink (matches eye at wx+13..14, wy+6)
         if (isBlinking) {
