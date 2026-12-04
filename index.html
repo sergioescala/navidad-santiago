@@ -3166,7 +3166,9 @@
         const link = document.createElement('a');
         link.download = `navidad-santiago-${duskMode}.png`;
         link.href = out.toDataURL('image/png');
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
       });
 
       function encodeGIF(framesRGBA, width, height, delayCs) {
@@ -3193,20 +3195,28 @@
           return ri * 42 + gi * 6 + bi;
         }
 
-        const out = [];
-        const writeBytes = arr => { for (let i = 0; i < arr.length; i++) out.push(arr[i]); };
-        const writeStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
-        const writeU16 = v => { out.push(v & 255, (v >> 8) & 255); };
+        const chunks = [];
+        let totalBytes = 0;
+        const pushChunk = arr => {
+          const u8 = arr instanceof Uint8Array ? arr : new Uint8Array(arr);
+          chunks.push(u8);
+          totalBytes += u8.length;
+        };
+        const writeStr = s => {
+          const u8 = new Uint8Array(s.length);
+          for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+          pushChunk(u8);
+        };
 
+        // GIF89a Header + Logical Screen Descriptor + Global Color Table (256 colors)
         writeStr('GIF89a');
-        writeU16(width);
-        writeU16(height);
-        out.push(0xF7, 0, 0);
-        writeBytes(palette);
+        pushChunk([width & 255, (width >> 8) & 255, height & 255, (height >> 8) & 255, 0xF7, 0, 0]);
+        pushChunk(palette);
 
-        writeBytes([0x21, 0xFF, 0x0B]);
+        // NETSCAPE2.0 Infinite Loop Application Extension
+        pushChunk([0x21, 0xFF, 0x0B]);
         writeStr('NETSCAPE2.0');
-        writeBytes([0x03, 0x01, 0x00, 0x00, 0x00]);
+        pushChunk([0x03, 0x01, 0x00, 0x00, 0x00]);
 
         function lzwEncode(indices) {
           const minCodeSize = 8;
@@ -3214,7 +3224,7 @@
           const eoiCode = 257;
           let codeSize = minCodeSize + 1;
           let nextCode = eoiCode + 1;
-          let dict = new Map();
+          const dict = new Map();
 
           const bytes = [];
           let bitBuf = 0;
@@ -3225,7 +3235,7 @@
             bitCount += codeSize;
             while (bitCount >= 8) {
               bytes.push(bitBuf & 255);
-              bitBuf >>= 8;
+              bitBuf >>>= 8;
               bitCount -= 8;
             }
           }
@@ -3242,7 +3252,8 @@
               emit(prefix);
               if (nextCode < 4096) {
                 dict.set(key, nextCode++);
-                if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+                // GIF89a spec: increment codeSize only AFTER emitting the code where nextCode exceeds (1 << codeSize)
+                if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
               } else {
                 emit(clearCode);
                 dict.clear();
@@ -3256,24 +3267,32 @@
           emit(eoiCode);
           if (bitCount > 0) bytes.push(bitBuf & 255);
 
-          out.push(minCodeSize);
+          // Pack LZW bitstream into valid <=255-byte GIF sub-blocks + block terminator
+          const blockCount = Math.ceil(bytes.length / 255);
+          const subBlocks = new Uint8Array(1 + bytes.length + blockCount + 1);
+          let p = 0;
+          subBlocks[p++] = minCodeSize;
           for (let i = 0; i < bytes.length; i += 255) {
             const chunkLen = Math.min(255, bytes.length - i);
-            out.push(chunkLen);
-            for (let j = 0; j < chunkLen; j++) out.push(bytes[i + j]);
+            subBlocks[p++] = chunkLen;
+            for (let j = 0; j < chunkLen; j++) subBlocks[p++] = bytes[i + j];
           }
-          out.push(0);
+          subBlocks[p++] = 0;
+          pushChunk(subBlocks);
         }
 
         const idxBuf = new Uint8Array(width * height);
         for (const rgba of framesRGBA) {
-          writeBytes([0x21, 0xF9, 0x04, 0x04]);
-          writeU16(delayCs);
-          writeBytes([0x00, 0x00]);
-          out.push(0x2C);
-          writeU16(0); writeU16(0);
-          writeU16(width); writeU16(height);
-          out.push(0x00);
+          pushChunk([
+            0x21, 0xF9, 0x04, 0x04,
+            delayCs & 255, (delayCs >> 8) & 255,
+            0x00, 0x00,
+            0x2C,
+            0, 0, 0, 0,
+            width & 255, (width >> 8) & 255,
+            height & 255, (height >> 8) & 255,
+            0x00
+          ]);
 
           for (let i = 0, p = 0; i < idxBuf.length; i++, p += 4) {
             idxBuf[i] = mapColor(rgba[p], rgba[p + 1], rgba[p + 2]);
@@ -3281,8 +3300,14 @@
           lzwEncode(idxBuf);
         }
 
-        out.push(0x3B);
-        return new Uint8Array(out);
+        pushChunk([0x3B]);
+        const result = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const ch of chunks) {
+          result.set(ch, offset);
+          offset += ch.length;
+        }
+        return result;
       }
 
       gifBtn.addEventListener('click', () => {
@@ -3315,13 +3340,17 @@
             const a = document.createElement('a');
             a.download = `navidad-santiago-${duskMode}-${lightMode}.gif`;
             a.href = url;
+            document.body.appendChild(a);
             a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+          } catch (err) {
+            console.error('GIF export failed:', err);
           } finally {
             gifBtn.textContent = prevLabel;
             gifBtn.disabled = false;
           }
-        }, 30);
+        }, 20);
       });
     })();
   </script>
