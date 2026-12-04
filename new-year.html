@@ -153,7 +153,7 @@
       <p class="caption">Una ventana al verano santiaguino</p>
     </header>
     <div class="frame">
-      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel."></canvas>
+      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel y una televisión con conteo regresivo."></canvas>
       <div class="badge">
         <span class="badge-dot"></span>
         <span id="badge-label">Año Nuevo en Santiago · Atardecer</span>
@@ -176,7 +176,7 @@
         <button id="sound-toggle" aria-pressed="false" title="Activar o silenciar la melodía de Año Nuevo">♪ Activar</button>
         <div class="divider">
           <button id="export-png" title="Descargar imagen PNG 4x">PNG</button>
-          <button id="export-gif" title="Exportar GIF animado (9s)">GIF</button>
+          <button id="export-gif" title="Exportar GIF animado (12 s)">GIF</button>
         </div>
       </div>
     </div>
@@ -1379,30 +1379,35 @@
             if(collect) sceneMeta.treeLights.push({x,y:y+1,color:c,phase:x*.48,speed:1+x%3*.24,tier:x/20});
           }
         }
-        // Letrero en el muro, dibujado píxel a píxel.
-        buf.rect(24,41,52,27,hex('#221622'));
-        buf.rect(25,40,50,26,hex('#885848'));
-        buf.rect(27,42,46,22,hex('#382335'));
-        buf.hline(28,71,43,hex('#543546'));
-        const letters={
-          F:['111','100','110','100','100'],E:['111','100','110','100','111'],
-          L:['100','100','100','100','111'],I:['111','010','010','010','111'],
-          Z:['111','001','010','100','111'],2:['111','001','111','100','111'],
-          0:['111','101','101','101','111'],7:['111','001','010','010','010']
-        };
-        function write(word,y,scale,c){
-          const x0=50-Math.floor((word.length*4-1)*scale/2);
-          [...word].forEach((ch,i)=>letters[ch].forEach((row,dy)=>[...row].forEach((v,dx)=>{
-            if(v==='1') buf.rect(x0+(i*4+dx)*scale,y+dy*scale,scale,scale,c);
-          })));
+        // Mueble de madera y televisor, en el lugar del árbol.
+        const c = hex;
+        buf.rect(24,105,57,5,c('#24171c'));
+        buf.rect(25,86,56,19,c('#311e28'));
+        buf.rect(26,89,53,13,c('#633d35'));
+        buf.rect(24,85,58,3,c('#bb8261'));
+        buf.hline(25,80,88,c('#815443'));
+        for (const x of [27,45,63]) {
+          buf.rect(x,90,15,10,c('#915b49'));
+          for(let k=0;k<7;k++) buf.hline(x+1,x+13,91+k,c(k%2?'#a46c53':'#8a5646'));
+          buf.hline(x+6,x+9,95,c('#efbc78'));
+          buf.hline(x+6,x+9,96,c('#6f4939'));
         }
-        write('FELIZ',45,1,hex('#faacb4')); write('2027',52,2,warm);
+        buf.rect(27,103,4,6,c('#4a2c2b'));
+        buf.rect(75,103,4,6,c('#4a2c2b'));
+        buf.rect(49,77,7,8,c('#302633'));
+        buf.hline(43,61,84,c('#17151f'));
+        buf.rect(22,44,61,35,c('#201928'));
+        buf.rect(23,44,58,33,c('#69546a'));
+        buf.rect(24,45,56,33,c('#252231'));
+        buf.hline(25,79,45,c('#8e7582'));
+        buf.hline(26,78,77,c('#171824'));
+        buf.set(76,76,c('#92cfb2'));
         // Globos con reflejos y cintas, al lado del ventanal.
         const balloons=[
-          [18,59,6,8,'#ebae63','#ffeab5','#9a5b54'],
-          [12,71,5,7,'#b86da8','#f0a8ce','#743d78'],
-          [23,75,6,8,'#7e9bcf','#bcdaed','#4d5a94'],
-          [73,74,6,8,'#d0798c','#ffd0bf','#8a426a']
+          [13,59,5,8,'#ebae63','#ffeab5','#9a5b54'],
+          [9,71,5,7,'#b86da8','#f0a8ce','#743d78'],
+          [16,78,5,8,'#7e9bcf','#bcdaed','#4d5a94'],
+          [87,75,5,8,'#d0798c','#ffd0bf','#8a426a']
         ];
         for (const [x,y,rx,ry,a,b,c] of balloons){
           buf.line(x,y+ry,x-2,y+ry+8,wire);
@@ -1424,6 +1429,78 @@
           const x=10+Math.floor(rng()*83),y=105+Math.floor(rng()*32);
           const c=hex(['#d9aa63','#d28894','#92a9b8'][i%3]);
           buf.set(x,y,c); if(i%4===0) buf.set(x+1,y,c);
+        }
+      }
+
+      const TV_GLYPHS = {
+        '0': ['111','101','101','101','111'], '1': ['010','110','010','010','111'],
+        '2': ['111','001','111','100','111'], '3': ['111','001','111','001','111'],
+        '4': ['101','101','111','001','001'], '5': ['111','100','111','001','111'],
+        '6': ['111','100','111','101','111'], '7': ['111','001','010','010','010'],
+        '8': ['111','101','111','101','111'], '9': ['111','101','111','001','111'],
+        'V': ['101','101','101','101','010'], 'I': ['111','010','010','010','111'],
+        'O': ['111','101','101','101','111']
+      };
+
+      function drawTV(buf,t,isNight) {
+        const c=hex, tv=((t%12)+12)%12;
+        const liveRed=c('#c84a67'), pale=c('#fff2d9');
+        function words(word,x,y,scale,col){
+          [...word].forEach((ch,i)=>TV_GLYPHS[ch].forEach((row,j)=>[...row].forEach((v,k)=>{
+            if(v==='1') buf.rect(x+(i*4+k)*scale,y+j*scale,scale,scale,col);
+          })));
+        }
+        // A little spill from the set, stronger at night.
+        drawDitheredGlow(buf,24,65,8,c('#68b8f9'),isNight?.24:.11);
+        drawDitheredGlow(buf,78,66,8,c('#78a8ff'),isNight?.25:.12);
+        const strips=['#252756','#303060','#3d386f','#45477a','#343f6d','#29355f'].map(c);
+        for(let y=46;y<=74;y++) buf.hline(26,78,y,strips[Math.min(5,Math.floor((y-46)/5))]);
+        buf.rect(26,69,53,6,c('#19274b'));
+        buf.hline(26,78,69,c('#736ea1'));
+        // Estudio de televisión: focos, grada, dos animadores y ticker.
+        for(const [x,d] of [[32,5],[43,-3],[73,-7]]){
+          for(let i=0;i<17;i++){
+            const u=Math.round(x+i*d/17);
+            buf.addGlow(u,48+i,c('#9acbf7'),.40-i*.012);
+            if(i>3) buf.addGlow(u+1,48+i,c('#9acbf7'),.17);
+          }
+          buf.hline(x-1,x+1,47,c('#9cbadc'));
+        }
+        buf.rect(28,48,17,7,liveRed);
+        words('VIVO',29,49,1,pale);
+        buf.rect(28,67,18,2,c('#ac71a0'));
+        const presenters=[[33,'#72c4d1','#ecb98c','#37263c'],[41,'#e96d94','#c88767','#452b44']];
+        for(const [x,jacket,skin,hair] of presenters){
+          buf.rect(x-2,63,5,6,c(jacket));
+          buf.rect(x-1,58,3,5,c(skin));
+          buf.rect(x-2,57,5,2,c(hair));
+          buf.set(x-2,59,c(hair));
+          const lift=Math.sin(t*4+x)>0?0:1;
+          buf.line(x+2,65,x+4,63+lift,c(jacket));
+          buf.set(x+4,63+lift,c(skin));
+        }
+        // El conteo es el especial ficticio de la tele, no un reloj real.
+        buf.rect(48,53,28,15,c('#161f49'));
+        buf.hline(49,74,53,c('#8078bc'));
+        buf.hline(49,74,67,c('#504a86'));
+        if(tv<10.75){
+          const numeral=String(tv<10?10-Math.floor(tv):0).padStart(2,'0');
+          words(numeral,55,55,2,pale);
+          const elapsed=Math.min(24,Math.floor(tv*2.4));
+          if(elapsed>0) buf.hline(50,49+elapsed,66,c('#f28d9f'));
+        } else {
+          words('2027',55,57,1,c('#fff0a8'));
+          for(let i=0;i<14;i++){
+            const a=i/14*Math.PI*2;
+            const r=3+(tv-10.75)*3;
+            const x=Math.round(62+Math.cos(a)*r*1.8);
+            const y=Math.round(59+Math.sin(a)*r);
+            if(x>=49&&x<=74&&y>=54&&y<=66)buf.addGlow(x,y,c(i%2?'#fec77d':'#d991ff'),.66);
+          }
+        }
+        for(let i=0;i<7;i++){
+          const x=27+(i*8+Math.floor(t*9))%46;
+          buf.hline(x,x+3,72,c(i%2?'#df728d':'#78b8e2'));
         }
       }
 
@@ -2656,6 +2733,8 @@
         // 11. Hand-crafted realistic golden-brown quiltro curled snugly in pet bed
         drawCozyDog(frameBuf, t);
 
+        drawTV(frameBuf, t, isNight);
+
         frameImage.data.set(frameBuf.data);
         ctx.putImageData(frameImage, 0, 0);
       }
@@ -3052,8 +3131,8 @@
             tctx.imageSmoothingEnabled = false;
 
             const frames = [];
-            const numFrames = 60;
-            const loopDuration = 9.0;
+            const numFrames = 75;
+            const loopDuration = 12.0;
             for (let i = 0; i < numFrames; i++) {
               renderFrameAt((i / numFrames) * loopDuration);
               tctx.drawImage(canvas, 0, 0, gw, gh);
@@ -3061,7 +3140,7 @@
             }
             renderFrameAt(animTime);
 
-            const gifBytes = encodeGIF(frames, gw, gh, 15);
+            const gifBytes = encodeGIF(frames, gw, gh, 16);
             const blob = new Blob([gifBytes], { type: 'image/gif' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
