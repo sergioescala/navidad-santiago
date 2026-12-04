@@ -390,7 +390,6 @@
       const sceneMeta = {
         livingRoomLights: [],
         terraceLights: [],
-        ornaments: [],
         stars: [],
         cityLights: [],
         andesRidge: new Int16Array(W),
@@ -1307,7 +1306,6 @@
         buf.hline(25,79,45,c('#8e7582'));
         buf.hline(26,78,77,c('#171824'));
         buf.set(76,76,c('#92cfb2'));
-        drawTiedBalloons(buf, collect);
         // Tapete y confeti; se conserva el living, el asado y el quiltro.
         for(let j=-8;j<=8;j++) for(let i=-34;i<=34;i++){
           const d=Math.hypot(i/34,j/8.5);
@@ -1316,7 +1314,7 @@
         drawRugParty(buf);
       }
 
-      function drawTiedBalloons(buf,collect){
+      function drawTiedBalloons(buf,t){
         const c=hex, cord=c('#e1b488'), gold=c('#ffe6ac');
         const rows=[
           [13,85,4,5,28,'#e5ae64','#ffeab5','#9a5b54'],
@@ -1326,7 +1324,14 @@
           [90,91,4,5,78,'#c47f9d','#ffd1da','#8a426a'],
           [84,96,4,5,78,'#789bca','#bcdef1','#4c5b98']
         ];
-        for (const [x,y,rx,ry,anchor,base,hi,shadow] of rows){
+        // Los nudos del mueble quedan fijos. Cada ramo se balancea con un pequeño desfase.
+        const cycle = 2*Math.PI*partyPhase(t)/PARTY_LOOP;
+        for (const [homeX,homeY,rx,ry,anchor,base,hi,shadow] of rows){
+          const groupPhase = anchor===28 ? 0 : 1.8;
+          const phase = groupPhase + (homeY-85)*.065;
+          const swing = 4*cycle + phase;
+          const x = homeX + Math.round(1.85*Math.sin(swing) + .45*Math.sin(3*cycle+phase));
+          const y = homeY + Math.round(1.15*Math.sin(3*cycle+phase+.9));
           const start=y+ry, side=Math.sign(anchor-x);
           let px=x,py=start;
           for(let k=1;k<=8;k++){
@@ -1339,7 +1344,8 @@
             if(d<=1)buf.set(x+i,y+j,c(d>.87?shadow:i<0&&j<0&&d>.39?hi:base));
           }
           buf.set(x,y+ry,gold);
-          if(collect)sceneMeta.ornaments.push({x:x-1,y:y-2,hi:c(hi),phase:x*.23});
+          const glint = .5 + .5*Math.sin(4*cycle+homeX*.23);
+          if(glint>.6)buf.addGlow(x-1,y-2,c(hi),.58*glint);
         }
         for(const x of [28,78]){
           buf.hline(x-1,x+2,106,cord);buf.set(x,107,gold);
@@ -2742,6 +2748,8 @@
         // 4. Parrilla embers, flames, sparks, sizzle pops, smoke & fire-lit La Roja host
         drawAsadoAndHost(frameBuf, t, glowBoost);
 
+        drawTiedBalloons(frameBuf, t);
+
         // Soft automatic string lighting in the living room.
         let totalWarmth = 0;
         const bulbCore = hex('#fffbe6');
@@ -2762,14 +2770,6 @@
 
         // 7. Small warm ceiling lamp, volumetric dithered beam & drifting golden dust motes
         drawCeilingLampAndBeam(frameBuf, t, glowBoost);
-
-        // 8. Ornament glints
-        for (const o of sceneMeta.ornaments) {
-          const glint = 0.5 + 0.5 * Math.sin(t * 2.2 + o.phase);
-          if (glint > 0.6) frameBuf.addGlow(o.x, o.y, o.hi, 0.58 * glint);
-        }
-
-
 
         // 10. Terrace Guirnaldas
         for (const tl of sceneMeta.terraceLights) {
