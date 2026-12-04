@@ -2210,7 +2210,8 @@
         }
         buf.drawSprite(hx, hy + 12 + headBob, HOST_TALL_SPRITE.slice(12, 35), HOST_PAL);
         buf.drawSprite(hx, hy + headBob, lookingAtHer ? HOST_HEAD_LEFT : HOST_TALL_SPRITE.slice(0, 12), HOST_PAL);
-        drawPartyHat(buf,hx+(lookingAtHer?10:13),hy+headBob-8,-3,t,1.7);
+        // La coronilla no cambia de eje al girar; el gorro solo sigue el vaivén vertical de la cabeza.
+        drawPartyHat(buf, hx + 13, hy + headBob - 8, -3, t, 1.7);
 
         // Natural subtle blink every ~4.9s
         const hBlink = (t + 0.7) % 4.9;

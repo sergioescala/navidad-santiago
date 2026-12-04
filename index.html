@@ -199,7 +199,7 @@
         </div>
         <div>
           <dt>Terraza y asado</dt>
-          <dd>Dos personajes brindan con cola de mono junto a la parrilla. Las luces de la guirnalda y un farol de bronce iluminan la terraza mientras revolotean las polillas.</dd>
+          <dd>Dos personajes con gorros rojos de Viejo Pascuero brindan con cola de mono junto a la parrilla. Las luces de la guirnalda y un farol de bronce iluminan la terraza mientras revolotean las polillas.</dd>
         </div>
         <div>
           <dt>Living navideño</dt>
@@ -2056,6 +2056,20 @@
         '...........ssadd............'  // y=50 aligned cleanly with neck!
       ];
 
+
+      const SANTA_HAT_ROWS = ["..........pw.",".........pwwp","........rrpp.","......Rrrd...",".....RrRrd...","....RrRrrd...","...RrRrrrdd..","..wwWwwwWws..","...sssssss..."];
+      const SANTA_HAT_PALETTES = {
+        atardecer: { R: hex('#f16b64'), r: hex('#cc3945'), d: hex('#812639'),
+          W: hex('#fff0d9'), w: hex('#eed2c2'), s: hex('#b5838f'), p: hex('#e4bec1') },
+        nochebuena: { R: hex('#dc5863'), r: hex('#aa304c'), d: hex('#651d3b'),
+          W: hex('#fff0df'), w: hex('#dccedc'), s: hex('#8e7899'), p: hex('#c4afd2') }
+      };
+      function drawSantaHat(buf, cx, crownY, leanLeft) {
+        const rows = leanLeft ? SANTA_HAT_LEFT_ROWS : SANTA_HAT_ROWS;
+        buf.drawSprite(cx - 6, crownY - 7, rows, SANTA_HAT_PALETTES[duskMode]);
+      }
+      const SANTA_HAT_LEFT_ROWS = SANTA_HAT_ROWS.map(row => [...row].reverse().join(''));
+
       function drawAsadoAndHost(buf, t, glowBoost) {
         const gx = 224, gy = 79;
 
@@ -2179,6 +2193,7 @@
         }
         buf.drawSprite(hx, hy + 12 + headBob, HOST_TALL_SPRITE.slice(12, 35), HOST_PAL);
         buf.drawSprite(hx, hy + headBob, lookingAtHer ? HOST_HEAD_LEFT : HOST_TALL_SPRITE.slice(0, 12), HOST_PAL);
+        drawSantaHat(buf, hx + 13, hy + headBob, false);
 
         // Natural subtle blink every ~4.9s
         const hBlink = (t + 0.7) % 4.9;
@@ -2359,6 +2374,7 @@
 
         // Draw base seated sprite
         buf.drawSprite(wx, wy, WOMAN_SPRITE, WOMAN_PAL);
+        drawSantaHat(buf, wx + 9, wy, true);
 
         // Soft closed eyelid during blink (matches eye at wx+13..14, wy+6)
         if (isBlinking) {
