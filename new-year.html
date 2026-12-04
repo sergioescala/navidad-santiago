@@ -1357,6 +1357,15 @@
           buf.blend(x,y,pieces[k],i%7===0?.99:.83);
           if(i%3===0)buf.blend(x+1,y+(i%2),pieces[k],.53);
         }
+        // Small clusters fill the open right-hand patch just above the 2027 glasses.
+        for(const [x,y,k,tail] of [
+          [77,118,0,0],[83,116,2,0],[89,116,1,1],[96,117,0,0],
+          [80,120,4,1],[86,119,5,0],[92,119,3,0],[97,122,2,0],
+          [76,122,1,0],[84,122,2,0],[90,123,0,1],[94,124,1,0]
+        ]){
+          buf.blend(x,y,pieces[k],k===4?.85:.93);
+          if(tail)buf.blend(x+1,y+1,pieces[k],.61);
+        }
         // Cañón de cotillón usado, apoyado sobre el borde de la alfombra.
         buf.line(18,128,28,124,c('#3b2635'));
         buf.line(17,127,28,122,c('#7f4b69'));
