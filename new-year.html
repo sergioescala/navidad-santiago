@@ -170,7 +170,7 @@
       <p class="site-credit">Hecho con amor en Chile 🇨🇱 por <a class="site-credit-name" href="https://github.com/sergioescala" aria-label="Sergio, perfil en GitHub">Sergio</a></p>
     </header>
     <div class="frame">
-      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel. Al atardecer, la pantalla de la torre muestra un símbolo celeste y naranja. A medianoche, la torre y la televisión cuentan juntas y muestran 2027."></canvas>
+      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel. Al atardecer, la pantalla de la torre muestra un símbolo celeste y naranja, y la tele ofrece tres segmentos animados. A medianoche, la torre y la televisión cuentan juntas y muestran 2027."></canvas>
       <div class="badge">
         <span class="badge-dot"></span>
         <span id="badge-label">Año Nuevo en Santiago · Atardecer</span>
@@ -189,10 +189,10 @@
         <button type="button" id="export-gif" title="Exportar GIF animado (13 s)">GIF</button>
         <div class="lights-picker tv-picker">
           <span class="lights-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m9 3 3 3 3-3M8 21h8"/></svg></span>
-          <select id="tv-caption" aria-label="Texto de la tele al atardecer" title="Texto de la tele al atardecer">
-            <option value="PREVIA">TV: PREVIA</option>
-            <option value="EN VIVO">TV: EN VIVO</option>
-            <option value="FIESTA">TV: FIESTA</option>
+          <select id="tv-segment" aria-label="Segmento de la tele al atardecer" title="Segmento de la tele al atardecer">
+            <option value="entel">TV: Móvil Torre Entel</option>
+            <option value="weather">TV: El tiempo</option>
+            <option value="greetings">TV: Saludos</option>
           </select>
         </div>
       </div>
@@ -219,7 +219,7 @@
         </div>
         <div>
           <dt>Televisión y controles</dt>
-          <dd>En Atardecer, el menú de la tele te deja elegir PREVIA, EN VIVO o FIESTA; la torre no cuenta. En Medianoche, ambas pantallas cuentan de 10 a 1 y saltan directo a 2027 durante tres segundos, sin mostrar 00. Puedes activar el audio, pausar la escena o descargarla en PNG y GIF.</dd>
+          <dd>En Atardecer, el menú de la tele ofrece Móvil Torre Entel, El tiempo y Saludos, con un cintillo animado. La torre no cuenta. En Medianoche, ambas pantallas cuentan de 10 a 1 y saltan directo a 2027 durante tres segundos, sin mostrar 00. Puedes activar el audio, pausar la escena o descargarla en PNG y GIF.</dd>
         </div>
       </dl>
     </section>
@@ -1526,6 +1526,88 @@
         }
       }
 
+
+      const TV_TICKER_GLYPHS = {
+        ...TV_GLYPHS,
+        C:['111','100','100','100','111'], D:['110','101','101','101','110'],
+        G:['111','100','101','101','111'], H:['101','101','111','101','101'],
+        L:['100','100','100','100','111'], M:['101','111','111','101','101'],
+        Q:['111','101','101','111','001'], U:['101','101','101','101','111'],
+        Z:['111','001','010','100','111'], 'Ó':['011','111','101','101','111'],
+        '¡':['010','000','010','010','010'], '!':['010','010','010','000','010'],
+        ',':['000','000','000','010','100'], '•':['000','000','010','000','000']
+      };
+
+      function drawTVTicker(buf, t, message) {
+        const text = message + '   ';
+        const span = text.length * 4, left = 27, right = 77;
+        // Una vuelta por ciclo. El texto queda recortado a los bordes de la tele.
+        const offset = Math.floor(partyPhase(t) / PARTY_LOOP * span);
+        const ink = hex('#ffe5ae');
+        buf.rect(left, 70, right - left + 1, 5, hex('#18264c'));
+        for (let n = 0; n < text.length * 2; n++) {
+          const rows = TV_TICKER_GLYPHS[text[n % text.length]];
+          if (!rows) continue;
+          const start = left + n * 4 - offset;
+          if (start + 2 < left || start > right) continue;
+          rows.forEach((row, y) => [...row].forEach((pixel, dx) => {
+            const x = start + dx;
+            if (pixel === '1' && x >= left && x <= right) buf.set(x, 70 + y, ink);
+          }));
+        }
+      }
+
+      function drawSunsetTVSegment(buf, t) {
+        const c = hex;
+        if (tvSegment === 'entel') {
+          // Móvil desde la Alameda: cerros, baliza y la banda LED 360° en miniatura.
+          buf.rect(50, 54, 24, 13, c('#332554'));
+          for (const [x,y] of [[50,60],[54,58],[66,60],[68,57]]) {
+            buf.line(x - 1, 65, x + 2, y, c('#73506e'));
+            buf.line(x + 2, y, x + 6, 65, c('#73506e'));
+          }
+          buf.hline(50, 73, 65, c('#554667'));
+          buf.rect(60, 61, 5, 6, c('#86758e'));
+          buf.vline(62, 55, 61, c('#b9adbc'));
+          buf.set(62, 54, c(Math.sin(t * 5) > 0 ? '#ff816a' : '#a3566d'));
+          buf.hline(59, 65, 57, c('#9f80a2'));
+          buf.rect(58, 58, 9, 4, c('#4269bd'));
+          const logo = ['110010','111001','011010'];
+          logo.forEach((row,y)=>[...row].forEach((dot,x)=>{
+            if(dot==='1') buf.set(59 + x, 58 + y, c(x < 3 ? '#d9f4ff' : '#ffab53'));
+          }));
+          drawTVTicker(buf, t, 'DESDE LA ALAMEDA');
+        } else if (tvSegment === 'weather') {
+          buf.rect(50, 54, 24, 13, c('#3a355e'));
+          const sunX = 62, sunY = 60, stretch = 4 + (Math.sin(t * 4) > 0 ? 1 : 0);
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) {
+            if (Math.hypot(dx, dy) <= 2.9) buf.set(sunX + dx, sunY + dy, c('#ffe6a2'));
+          }
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            buf.set(sunX + Math.round(stretch * Math.cos(a)), sunY + Math.round(stretch * Math.sin(a)),
+              c(i % 2 ? '#f4ab75' : '#fff1b4'));
+          }
+          buf.hline(52, 57, 64, c('#8d79ad'));
+          buf.hline(67, 72, 65, c('#8d79ad'));
+          drawTVTicker(buf, t, 'NOCHE DE TERRAZA');
+        } else {
+          buf.rect(50, 54, 24, 13, c('#413258'));
+          const glass = c('#f3d6a4'), rim = c('#fff1bf');
+          const up = Math.sin(t * 3.1) > 0 ? 1 : 0;
+          for (const [x, dir] of [[55, 1], [69, -1]]) {
+            const y = 56 - up;
+            buf.line(x, y + 1, x + dir * 5, y, rim);
+            buf.line(x, y + 1, x + dir * 3, y + 5, glass);
+            buf.line(x + dir * 5, y, x + dir * 3, y + 5, glass);
+            buf.line(x + dir * 3, y + 5, x + dir * 2, y + 9, rim);
+            buf.hline(x + dir * 2 - 1, x + dir * 2 + 1, y + 9, glass);
+          }
+          if (up) buf.set(62, 54, c('#fff1ad'));
+          drawTVTicker(buf, t, '¡SALUD, SANTIAGO!  •  QUE NO FALTE EL COTILLÓN');
+        }
+      }
+
       function drawTV(buf,t,isNight) {
         const c=hex, tv=partyPhase(t);
         const liveRed=c('#c84a67'), pale=c('#fff2d9');
@@ -1576,12 +1658,7 @@
         buf.hline(49,74,53,c('#8078bc'));
         buf.hline(49,74,67,c('#504a86'));
         if(!isNight){
-          // The broadcast is live, but the clock only starts in Midnight mode.
-          const captionX = 62 - Math.floor((tvCaption.length * 4 - 1) / 2);
-          words(tvCaption, captionX, 56, 1, c('#ffdfa0'));
-          for(let x=50;x<=73;x++){
-            if((x+Math.floor(t*5))%8<5)buf.set(x,65,c('#88b2cf'));
-          }
+          drawSunsetTVSegment(buf, t);
         } else if(tv<COUNTDOWN_SECONDS){
           const numeral=festivalScreenText(tv);
           words(numeral,55,55,2,pale);
@@ -1598,9 +1675,11 @@
           }
           drawTVYear(buf,c('#fff0a8'));
         }
-        for(let i=0;i<7;i++){
-          const x=27+(i*8+Math.floor(t*9))%46;
-          buf.hline(x,x+3,72,c(i%2?'#df728d':'#78b8e2'));
+        if (isNight) {
+          for(let i=0;i<7;i++){
+            const x=27+(i*8+Math.floor(t*9))%46;
+            buf.hline(x,x+3,72,c(i%2?'#df728d':'#78b8e2'));
+          }
         }
       }
 
@@ -2787,8 +2866,8 @@
       }
 
       let duskMode = 'atardecer';
-      const TV_CAPTIONS = ['PREVIA', 'EN VIVO', 'FIESTA'];
-      let tvCaption = TV_CAPTIONS[0];
+      const TV_SEGMENTS = ['entel', 'weather', 'greetings'];
+      let tvSegment = TV_SEGMENTS[0];
       let isPlaying = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       let animTime = 0;
 
@@ -2968,10 +3047,10 @@
       // --- UI Controls ---
       const badgeLabel = document.getElementById('badge-label');
       const sceneBtns = document.querySelectorAll('[data-scene]');
-      const tvCaptionPicker = document.getElementById('tv-caption');
-      tvCaptionPicker.addEventListener('change', () => {
-        if (duskMode !== 'atardecer' || !TV_CAPTIONS.includes(tvCaptionPicker.value)) return;
-        tvCaption = tvCaptionPicker.value;
+      const tvSegmentPicker = document.getElementById('tv-segment');
+      tvSegmentPicker.addEventListener('change', () => {
+        if (duskMode !== 'atardecer' || !TV_SEGMENTS.includes(tvSegmentPicker.value)) return;
+        tvSegment = tvSegmentPicker.value;
         renderFrameAt(animTime);
       });
       const playBtn = document.getElementById('play-toggle');
@@ -3230,10 +3309,10 @@
 
       sceneBtns.forEach(btn => btn.addEventListener('click', () => {
         duskMode = btn.dataset.scene;
-        const captionIsLocked = duskMode !== 'atardecer';
-        tvCaptionPicker.disabled = captionIsLocked;
-        tvCaptionPicker.parentElement.classList.toggle('is-disabled', captionIsLocked);
-        tvCaptionPicker.title = captionIsLocked ? 'Disponible en Atardecer' : 'Texto de la tele al atardecer';
+        const segmentIsLocked = duskMode !== 'atardecer';
+        tvSegmentPicker.disabled = segmentIsLocked;
+        tvSegmentPicker.parentElement.classList.toggle('is-disabled', segmentIsLocked);
+        tvSegmentPicker.title = segmentIsLocked ? 'Disponible en Atardecer' : 'Segmento de la tele al atardecer';
         const label = duskMode === 'atardecer' ? 'Atardecer' : 'Medianoche';
         badgeLabel.textContent = `Año Nuevo en Santiago · ${label}`;
         sceneBtns.forEach(b => {
