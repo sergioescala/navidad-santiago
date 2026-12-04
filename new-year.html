@@ -125,7 +125,7 @@
       color: var(--accent-text);
       font-weight: 600;
     }
-    button#dusk-toggle, button#play-toggle {
+    button#play-toggle {
       color: var(--text);
     }
     .heading { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:6px 18px; }
@@ -161,12 +161,6 @@
     </div>
 
     <div class="controls">
-      <div class="group" role="group" aria-label="Luces decorativas">
-        <button data-mode="twinkle" class="mode-btn is-active">Destellos</button>
-        <button data-mode="pulse" class="mode-btn">Pulso</button>
-        <button data-mode="cascade" class="mode-btn">Cascada</button>
-      </div>
-
       <div id="scene-modes" class="group" role="group" aria-label="Momento de la escena">
         <button type="button" class="is-active" data-scene="atardecer" aria-pressed="true">Atardecer</button>
         <button type="button" data-scene="medianoche" aria-pressed="false">Medianoche</button>
@@ -394,7 +388,7 @@
       };
 
       const sceneMeta = {
-        treeLights: [],
+        livingRoomLights: [],
         terraceLights: [],
         ornaments: [],
         stars: [],
@@ -1287,7 +1281,7 @@
           if(x%7===0){
             const c=hex(x%3===0?'#ff9fa5':x%3===1?'#ffd681':'#9fddde');
             buf.set(x,y+1,c);
-            if(collect) sceneMeta.treeLights.push({x,y:y+1,color:c,phase:x*.48,speed:1+x%3*.24,tier:x/20});
+            if(collect) sceneMeta.livingRoomLights.push({x,y:y+1,color:c,phase:x*.48,speed:1+x%3*.24});
           }
         }
         // Mueble de madera y televisor, en el lugar del árbol.
@@ -2635,7 +2629,6 @@
         }
       }
 
-      let lightMode = 'twinkle';
       let duskMode = 'atardecer';
       let isPlaying = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       let animTime = 0;
@@ -2715,38 +2708,16 @@
         // 4. Parrilla embers, flames, sparks, sizzle pops, smoke & fire-lit La Roja host
         drawAsadoAndHost(frameBuf, t, glowBoost);
 
-        // 5. Tree Fairy Lights with crisp warm star-glints
+        // Soft automatic string lighting in the living room.
         let totalWarmth = 0;
-        for (let i = 0; i < sceneMeta.treeLights.length; i++) {
-          const l = sceneMeta.treeLights[i];
-          let b = 0.7;
-          if (lightMode === 'twinkle') {
-            b = 0.46 + 0.54 * (0.5 + 0.5 * Math.sin(t * 2.6 * l.speed + l.phase));
-          } else if (lightMode === 'pulse') {
-            b = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.65));
-          } else if (lightMode === 'cascade') {
-            const wave = Math.sin(t * 3.0 - l.tier * 5.2 + l.phase * 0.25);
-            b = 0.30 + 0.70 * (0.5 + 0.5 * wave);
-          }
+        const bulbCore = hex('#fffbe6');
+        for (const l of sceneMeta.livingRoomLights) {
+          const b = .76 + .13 * Math.sin(t * 1.35 * l.speed + l.phase);
           totalWarmth += b;
-
-          drawDitheredGlow(frameBuf, l.x, l.y, 4.8, l.color, 0.44 * b * glowBoost);
-          if (b > 0.84) {
-            frameBuf.set(l.x, l.y, hex('#ffffff'));
-            frameBuf.blend(l.x - 1, l.y, l.color, 0.65);
-            frameBuf.blend(l.x + 1, l.y, l.color, 0.65);
-            frameBuf.blend(l.x, l.y - 1, l.color, 0.65);
-            frameBuf.blend(l.x, l.y + 1, l.color, 0.65);
-          } else if (b > 0.62) {
-            frameBuf.set(l.x, l.y, hex('#fffbe6'));
-          } else if (b > 0.40) {
-            frameBuf.set(l.x, l.y, l.color);
-          } else {
-            frameBuf.blend(l.x, l.y, l.color, 0.55);
-          }
+          drawDitheredGlow(frameBuf, l.x, l.y, 4.8, l.color, .41 * b * glowBoost);
+          frameBuf.set(l.x, l.y, lerpColor(l.color, bulbCore, b * .56));
         }
-
-        const avgWarmth = totalWarmth / Math.max(1, sceneMeta.treeLights.length);
+        const avgWarmth = totalWarmth / Math.max(1, sceneMeta.livingRoomLights.length);
 
         // 6. Warm pulsing room light reflection
         const roomGlow = (0.14 + 0.14 * avgWarmth) * glowBoost;
@@ -2768,11 +2739,9 @@
 
         // 10. Terrace Guirnaldas
         for (const tl of sceneMeta.terraceLights) {
-          const tw = lightMode === 'pulse'
-            ? 0.72 + 0.28 * Math.sin(t * 1.65)
-            : 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.0 + tl.phase));
-          drawDitheredGlow(frameBuf, tl.x, tl.y, 5.2, tl.color, 0.42 * tw * glowBoost);
-          frameBuf.set(tl.x, tl.y, tw > 0.82 ? hex('#fff8db') : tl.color);
+          const tw = .82 + .09 * Math.sin(t * 1.4 + tl.phase);
+          drawDitheredGlow(frameBuf, tl.x, tl.y, 5.2, tl.color, .38 * tw * glowBoost);
+          frameBuf.set(tl.x, tl.y, lerpColor(tl.color, bulbCore, tw * .46));
         }
 
         drawNewYearPennants(frameBuf,t);
@@ -2843,7 +2812,6 @@
 
       // --- UI Controls ---
       const badgeLabel = document.getElementById('badge-label');
-      const modeBtns = document.querySelectorAll('.mode-btn');
       const sceneBtns = document.querySelectorAll('[data-scene]');
       const playBtn = document.getElementById('play-toggle');
       const soundBtn = document.getElementById('sound-toggle');
@@ -3085,22 +3053,6 @@
         else stopMusic();
       });
 
-      function updateModeButtons() {
-        modeBtns.forEach(btn => {
-          btn.classList.toggle('is-active', btn.dataset.mode === lightMode);
-          btn.setAttribute('aria-pressed', String(btn.dataset.mode === lightMode));
-        });
-      }
-
-      updateModeButtons();
-      modeBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          lightMode = btn.dataset.mode;
-          updateModeButtons();
-          renderFrameAt(animTime);
-        });
-      });
-
       sceneBtns.forEach(btn => btn.addEventListener('click', () => {
         duskMode = btn.dataset.scene;
         const label = duskMode === 'atardecer' ? 'Atardecer' : 'Medianoche';
@@ -3308,7 +3260,7 @@
             const blob = new Blob([gifBytes], { type: 'image/gif' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.download = `ano-nuevo-santiago-${duskMode}-${lightMode}.gif`;
+            a.download = `ano-nuevo-santiago-${duskMode}.gif`;
             a.href = url;
             document.body.appendChild(a);
             a.click();
