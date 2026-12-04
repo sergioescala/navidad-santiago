@@ -164,13 +164,21 @@
     @media (max-width: 600px) {
       .scene-details dl { grid-template-columns: minmax(0, 1fr); }
     }
+    .heading-aside { display:grid; gap:4px; text-align:right; }
+    .heading-link { color:var(--accent); font-size:.875rem; font-weight:650; text-underline-offset:3px; }
+    .heading-link:hover { color:var(--text); }
+    .heading-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:2px; }
+    @media (max-width: 600px) { .heading-aside { text-align:left; } }
   </style>
 </head>
 <body>
   <main class="wrap">
     <header class="heading">
       <div><p class="kicker">SANTIAGO DE CHILE · PIXEL ART</p><h1>Año Nuevo en Santiago</h1></div>
-      <p class="caption">Una ventana al verano santiaguino</p>
+      <div class="heading-aside">
+        <a class="heading-link" href="./index.html">Ver Navidad <span aria-hidden="true">→</span></a>
+        <p class="caption">Una ventana al verano santiaguino</p>
+      </div>
     </header>
     <div class="frame">
       <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel. Al atardecer, la pantalla de la torre muestra un símbolo celeste y naranja. A medianoche, la torre y la televisión cuentan juntas y muestran 2027."></canvas>

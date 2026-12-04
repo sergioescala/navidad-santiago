@@ -156,13 +156,21 @@
     h1 { margin:0; font-size:clamp(1.55rem, 4vw, 2.65rem); font-weight:720; letter-spacing:-.045em; }
     .kicker { color:#efc47d; font-size:.875rem; letter-spacing:.14em; margin:0 0 4px; }
     .caption { color:var(--muted); margin:0; font-size:.875rem; }
+    .heading-aside { display:grid; gap:4px; text-align:right; }
+    .heading-link { color:var(--accent); font-size:.875rem; font-weight:650; text-underline-offset:3px; }
+    .heading-link:hover { color:var(--text); }
+    .heading-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:2px; }
+    @media (max-width: 600px) { .heading-aside { text-align:left; } }
   </style>
 </head>
 <body>
   <main class="wrap">
     <header class="heading">
       <div><p class="kicker">SANTIAGO DE CHILE · PIXEL ART</p><h1>Navidad en Santiago</h1></div>
-      <p class="caption">Una Nochebuena de verano en Santiago</p>
+      <div class="heading-aside">
+        <a class="heading-link" href="./new-year.html">Ver Año Nuevo <span aria-hidden="true">→</span></a>
+        <p class="caption">Una Nochebuena de verano en Santiago</p>
+      </div>
     </header>
     <div class="frame">
       <canvas id="scene" width="256" height="144" class="pixel-art"></canvas>
