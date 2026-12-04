@@ -1484,7 +1484,10 @@
         drawDitheredGlow(buf, 174, 57, 12, c(year ? '#79bcff' : '#6884f4'), isNight ? .25 : .08);
         // La banda se oscurece hacia los bordes para conservar la curvatura de la torre.
         // Un solo marco para los dos modos; la fila inferior queda bajo el símbolo.
-        const screenTop = 54, screenBottom = 61;
+        const screenX = 174, screenTop = 54, screenBottom = 61;
+        // Los tres rótulos ocupan cinco filas y comparten centro y altura.
+        const glyphTop = Math.floor((screenTop + screenBottom - 4) / 2);
+        const centeredX = width => screenX - Math.floor((width - 1) / 2);
         for (let y = screenTop; y <= screenBottom; y++) {
           const border = y === screenTop || y === screenBottom;
           const w = border ? 7 : 8;
@@ -1496,19 +1499,20 @@
         // Borde oscuro entre la pantalla y las ventanas inferiores del mirador.
         buf.hline(168, 180, screenBottom + 1, c(isNight ? '#141b36' : '#2e2036'));
         if (label) {
-          const startX = 174 - Math.floor((label.length * 4 - 1) / 2);
+          const startX = centeredX(label.length * 4 - 1);
           const ink = c(year ? '#fff2bc' : '#f5f6ff');
           [...label].forEach((digit, i) => TV_GLYPHS[digit].forEach((row, y) => {
             [...row].forEach((pixel, x) => {
-              if (pixel === '1') buf.set(startX + i * 4 + x, 55 + y, ink);
+              if (pixel === '1') buf.set(startX + i * 4 + x, glyphTop + y, ink);
             });
           }));
         } else {
           // Variante compacta del símbolo, sin líneas por encima.
-          const mark = ['01100110', '10010001', '11110001', '10000001', '01110110'];
+          const mark = ['011000110', '100100001', '111100001', '100000001', '011100110'];
+          const startX = centeredX(mark[0].length);
           const cyan = c('#d7f5ff'), orange = c('#ffab53');
           mark.forEach((row, y) => [...row].forEach((pixel, x) => {
-            if (pixel === '1') buf.set(170 + x, 56 + y, x >= 5 ? orange : cyan);
+            if (pixel === '1') buf.set(startX + x, glyphTop + y, x >= 6 ? orange : cyan);
           }));
         }
       }
