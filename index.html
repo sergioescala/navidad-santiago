@@ -154,6 +154,7 @@
       <div class="group">
         <button id="dusk-toggle" title="Cambiar entre Atardecer y Nochebuena">Atardecer</button>
         <button id="play-toggle" title="Pausar o reanudar animación">Pause</button>
+        <button id="sound-toggle" title="Activar o silenciar melodía navideña 8/16-bit (luces de arbolito)">♪ Off</button>
         <div class="divider">
           <button id="export-png" title="Descargar imagen PNG 4x">PNG</button>
           <button id="export-gif" title="Exportar GIF animado (9s)">GIF</button>
@@ -3125,8 +3126,198 @@
       const modeBtns = document.querySelectorAll('.mode-btn');
       const duskBtn = document.getElementById('dusk-toggle');
       const playBtn = document.getElementById('play-toggle');
+      const soundBtn = document.getElementById('sound-toggle');
       const pngBtn = document.getElementById('export-png');
       const gifBtn = document.getElementById('export-gif');
+
+      // --- Nostalgic 8/16-Bit Christmas Tree Lights Music Box (Web Audio API, 100% self-contained) ---
+      const NOTE_MIDI = {
+        C3:48, D3:50, E3:52, F3:53, G3:55, A3:57, B3:59,
+        C4:60, D4:62, E4:64, F4:65, G4:67, A4:69, B4:71,
+        C5:72, D5:74, E5:76, F5:77, G5:79, A5:81, B5:83,
+        C6:84, D6:86, E6:88, F6:89, G6:91
+      };
+      const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+      // Classic tree-lights medley: Jingle Bells -> We Wish You a Merry Christmas -> Noche de Paz (Silent Night)
+      const XMAS_MEDLEY = [
+        {
+          tempo: 138, // Jingle Bells
+          notes: [
+            ['E5',1,'C4'], ['E5',1,null], ['E5',2,'G3'],
+            ['E5',1,'C4'], ['E5',1,null], ['E5',2,'G3'],
+            ['E5',1,'C4'], ['G5',1,null], ['C5',1.5,'E4'], ['D5',0.5,null], ['E5',4,'C4'],
+            ['F5',1,'F3'], ['F5',1,null], ['F5',1.5,'A3'], ['F5',0.5,null],
+            ['F5',1,'C4'], ['E5',1,null], ['E5',1,'G3'], ['E5',0.5,null], ['E5',0.5,null],
+            ['E5',1,'D4'], ['D5',1,null], ['D5',1,'G3'], ['E5',1,null], ['D5',2,'G3'], ['G5',2,'B3'],
+            ['E5',1,'C4'], ['E5',1,null], ['E5',2,'G3'],
+            ['E5',1,'C4'], ['E5',1,null], ['E5',2,'G3'],
+            ['E5',1,'C4'], ['G5',1,null], ['C5',1.5,'E4'], ['D5',0.5,null], ['E5',4,'C4'],
+            ['F5',1,'F3'], ['F5',1,null], ['F5',1.5,'A3'], ['F5',0.5,null],
+            ['F5',1,'C4'], ['E5',1,null], ['E5',1,'G3'], ['E5',0.5,null], ['E5',0.5,null],
+            ['G5',1,'G3'], ['G5',1,null], ['F5',1,'B3'], ['D5',1,null], ['C5',3.5,'C4'], [null,1.5,null]
+          ]
+        },
+        {
+          tempo: 132, // We Wish You a Merry Christmas
+          notes: [
+            ['G4',1,'G3'],
+            ['C5',1,'C4'], ['C5',0.5,null], ['D5',0.5,null], ['C5',0.5,null], ['B4',0.5,null],
+            ['A4',1,'F3'], ['A4',1,null], ['A4',1,'A3'],
+            ['D5',1,'D4'], ['D5',0.5,null], ['E5',0.5,null], ['D5',0.5,null], ['C5',0.5,null],
+            ['B4',1,'G3'], ['G4',1,null], ['G4',1,'B3'],
+            ['E5',1,'C4'], ['E5',0.5,null], ['F5',0.5,null], ['E5',0.5,null], ['D5',0.5,null],
+            ['C5',1,'A3'], ['A4',1,null], ['G4',0.5,'G3'], ['G4',0.5,null],
+            ['A4',1,'F3'], ['D5',1,'G3'], ['B4',1,'B3'], ['C5',3,'C4'], [null,1.5,null]
+          ]
+        },
+        {
+          tempo: 108, // Noche de Paz (Silent Night)
+          notes: [
+            ['G5',1.5,'C4'], ['A5',0.5,null], ['G5',1,null], ['E5',3,'G3'],
+            ['G5',1.5,'C4'], ['A5',0.5,null], ['G5',1,null], ['E5',3,'G3'],
+            ['D6',2,'G3'], ['D6',1,null], ['B5',3,'B3'],
+            ['C6',2,'C4'], ['C6',1,null], ['G5',3,'E4'],
+            ['A5',2,'F3'], ['A5',1,null], ['C6',1.5,'A3'], ['B5',0.5,null], ['A5',1,null],
+            ['G5',1.5,'C4'], ['A5',0.5,null], ['G5',1,null], ['E5',3,'G3'],
+            ['D6',2,'G3'], ['D6',1,null], ['F6',1.5,'B3'], ['D6',0.5,null], ['B5',1,null],
+            ['C6',3,'C4'], ['E6',3,'G3'],
+            ['C6',1,'C4'], ['G5',1,'E4'], ['E5',1,'C4'],
+            ['G5',1.5,'G3'], ['F5',0.5,null], ['D5',1,'B3'], ['C5',4,'C4'], [null,2,null]
+          ]
+        }
+      ];
+
+      let soundOn = false;
+      let audioCtx = null;
+      let masterGain = null;
+      let musicTimer = null;
+      let songIdx = 0;
+      let noteIdx = 0;
+      let nextNoteTime = 0;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.72;
+
+        // Warm 16-bit low-pass filter + subtle cozy living-room echo
+        const lpf = audioCtx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.value = 3400;
+        lpf.Q.value = 0.7;
+
+        const delay = audioCtx.createDelay(0.5);
+        delay.delayTime.value = 0.19;
+        const fb = audioCtx.createGain();
+        fb.gain.value = 0.16;
+        const wet = audioCtx.createGain();
+        wet.gain.value = 0.22;
+
+        masterGain.connect(lpf);
+        lpf.connect(audioCtx.destination);
+        lpf.connect(delay);
+        delay.connect(fb);
+        fb.connect(delay);
+        delay.connect(wet);
+        wet.connect(audioCtx.destination);
+      }
+
+      function scheduleChipNote(noteName, durSec, bassName, startTime) {
+        if (!audioCtx || !masterGain) return;
+        if (noteName && NOTE_MIDI[noteName]) {
+          const freq = midiFreq(NOTE_MIDI[noteName]);
+          // 1. Classic 8-bit Christmas tree-lights square/pulse lead
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.linearRampToValueAtTime(0.068, startTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.022, startTime + Math.max(0.06, durSec * 0.65));
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.08, durSec * 0.94));
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(startTime);
+          osc.stop(startTime + durSec + 0.02);
+
+          // 2. Delicate 16-bit music-box bell shimmer (+1 octave triangle pluck)
+          const bell = audioCtx.createOscillator();
+          const bGain = audioCtx.createGain();
+          bell.type = 'triangle';
+          bell.frequency.setValueAtTime(freq * 2, startTime);
+          bGain.gain.setValueAtTime(0.0001, startTime);
+          bGain.gain.linearRampToValueAtTime(0.048, startTime + 0.006);
+          bGain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.min(0.24, durSec * 0.85));
+          bell.connect(bGain);
+          bGain.connect(masterGain);
+          bell.start(startTime);
+          bell.stop(startTime + Math.min(0.26, durSec) + 0.02);
+        }
+
+        if (bassName && NOTE_MIDI[bassName]) {
+          // 3. Soft warm 16-bit triangle bass accompaniment
+          const bOsc = audioCtx.createOscillator();
+          const bGain = audioCtx.createGain();
+          bOsc.type = 'triangle';
+          bOsc.frequency.setValueAtTime(midiFreq(NOTE_MIDI[bassName]), startTime);
+          const bDur = Math.max(0.26, durSec * 1.15);
+          bGain.gain.setValueAtTime(0.0001, startTime);
+          bGain.gain.linearRampToValueAtTime(0.072, startTime + 0.018);
+          bGain.gain.exponentialRampToValueAtTime(0.0001, startTime + bDur);
+          bOsc.connect(bGain);
+          bGain.connect(masterGain);
+          bOsc.start(startTime);
+          bOsc.stop(startTime + bDur + 0.02);
+        }
+      }
+
+      function pumpMusic() {
+        if (!soundOn || !isPlaying || !audioCtx) return;
+        const lookAhead = 0.24;
+        while (nextNoteTime < audioCtx.currentTime + lookAhead) {
+          const song = XMAS_MEDLEY[songIdx];
+          const [mel, beats, bass] = song.notes[noteIdx];
+          const secPerBeat = 60 / song.tempo;
+          const dur = beats * secPerBeat;
+          scheduleChipNote(mel, dur, bass, nextNoteTime);
+          nextNoteTime += dur;
+          noteIdx++;
+          if (noteIdx >= song.notes.length) {
+            noteIdx = 0;
+            songIdx = (songIdx + 1) % XMAS_MEDLEY.length;
+          }
+        }
+      }
+
+      function updateSoundButton() {
+        soundBtn.textContent = soundOn ? '♪ On' : '♪ Off';
+        soundBtn.classList.toggle('is-active', soundOn);
+      }
+
+      function startMusic() {
+        initAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        nextNoteTime = audioCtx.currentTime + 0.04;
+        if (!musicTimer) musicTimer = setInterval(pumpMusic, 75);
+        pumpMusic();
+      }
+
+      function stopMusic() {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+      }
+
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        updateSoundButton();
+        if (soundOn && isPlaying) startMusic();
+        else stopMusic();
+      });
 
       function updateModeButtons() {
         modeBtns.forEach(btn => {
@@ -3153,6 +3344,10 @@
       playBtn.addEventListener('click', () => {
         isPlaying = !isPlaying;
         playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        if (soundOn) {
+          if (isPlaying) startMusic();
+          else stopMusic();
+        }
       });
 
       pngBtn.addEventListener('click', () => {
