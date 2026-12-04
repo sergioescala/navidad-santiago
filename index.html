@@ -152,10 +152,18 @@
     @media (max-width: 600px) {
       .scene-details dl { grid-template-columns: minmax(0, 1fr); }
     }
+    .heading { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:6px 18px; }
+    h1 { margin:0; font-size:clamp(1.55rem, 4vw, 2.65rem); font-weight:720; letter-spacing:-.045em; }
+    .kicker { color:#efc47d; font-size:.875rem; letter-spacing:.14em; margin:0 0 4px; }
+    .caption { color:var(--muted); margin:0; font-size:.875rem; }
   </style>
 </head>
 <body>
   <main class="wrap">
+    <header class="heading">
+      <div><p class="kicker">SANTIAGO DE CHILE · PIXEL ART</p><h1>Navidad en Santiago</h1></div>
+      <p class="caption">Una Nochebuena de verano en Santiago</p>
+    </header>
     <div class="frame">
       <canvas id="scene" width="256" height="144" class="pixel-art"></canvas>
       <div class="badge">
