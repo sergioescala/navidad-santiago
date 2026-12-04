@@ -170,7 +170,7 @@
         <button id="sound-toggle" aria-pressed="false" title="Activar o silenciar música, conteo y efectos de Año Nuevo">♪ Activar</button>
         <div class="divider">
           <button id="export-png" title="Descargar imagen PNG 4x">PNG</button>
-          <button id="export-gif" title="Exportar GIF animado (12 s)">GIF</button>
+          <button id="export-gif" title="Exportar GIF animado (13 s)">GIF</button>
         </div>
       </div>
     </div>
@@ -1400,8 +1400,19 @@
         'E': ['111','100','110','100','111'], 'A': ['010','101','111','101','101']
       };
 
+      const TV_YEAR_FONT={
+        2:['11111','00001','00001','11111','10000','10000','11111'],
+        0:['11111','10001','10001','10001','10001','10001','11111'],
+        7:['11111','00001','00010','00100','00100','01000','01000']
+      };
+      function drawTVYear(buf,color) {
+        [...'2027'].forEach((digit,i)=>TV_YEAR_FONT[digit].forEach((row,j)=>[...row].forEach((pixel,k)=>{
+          if(pixel==='1')buf.set(50+i*6+k,57+j,color);
+        })));
+      }
+
       function drawTV(buf,t,isNight) {
-        const c=hex, tv=((t%12)+12)%12;
+        const c=hex, tv=partyPhase(t);
         const liveRed=c('#c84a67'), pale=c('#fff2d9');
         function words(word,x,y,scale,col){
           [...word].forEach((ch,i)=>TV_GLYPHS[ch].forEach((row,j)=>[...row].forEach((v,k)=>{
@@ -1452,20 +1463,21 @@
           for(let x=50;x<=73;x++){
             if((x+Math.floor(t*5))%8<5)buf.set(x,65,c('#88b2cf'));
           }
-        } else if(tv<10.75){
-          const numeral=String(tv<10?10-Math.floor(tv):0).padStart(2,'0');
+        } else if(tv<COUNTDOWN_SECONDS){
+          const numeral=String(COUNTDOWN_SECONDS-Math.floor(tv)).padStart(2,'0');
           words(numeral,55,55,2,pale);
-          const elapsed=Math.min(24,Math.floor(tv*2.4));
+          const elapsed=Math.min(24,Math.floor(tv*24/COUNTDOWN_SECONDS));
           if(elapsed>0) buf.hline(50,49+elapsed,66,c('#f28d9f'));
         } else {
-          words('2027',55,57,1,c('#fff0a8'));
+          const age=tv-COUNTDOWN_SECONDS;
           for(let i=0;i<14;i++){
             const a=i/14*Math.PI*2;
-            const r=3+(tv-10.75)*3;
+            const r=2.5+Math.min(age,1.75)*3.6;
             const x=Math.round(62+Math.cos(a)*r*1.8);
             const y=Math.round(59+Math.sin(a)*r);
-            if(x>=49&&x<=74&&y>=54&&y<=66)buf.addGlow(x,y,c(i%2?'#fec77d':'#d991ff'),.66);
+            if(x>=49&&x<=74&&y>=54&&y<=66)buf.addGlow(x,y,c(i%2?'#fec77d':'#d991ff'),.60*Math.max(.2,1-age/YEAR_HOLD_SECONDS));
           }
+          drawTVYear(buf,c('#fff0a8'));
         }
         for(let i=0;i<7;i++){
           const x=27+(i*8+Math.floor(t*9))%46;
@@ -2333,7 +2345,10 @@
       }
 
       // Pirotecnia de píxeles: colores, patrones y tiempos deterministas para exportar.
-      const PARTY_LOOP = 12;
+      const COUNTDOWN_SECONDS = 10;
+      const YEAR_HOLD_SECONDS = 3;
+      const PARTY_LOOP = COUNTDOWN_SECONDS + YEAR_HOLD_SECONDS;
+      const partyPhase = t => ((t % PARTY_LOOP) + PARTY_LOOP) % PARTY_LOOP;
       const shows = [
         [137,32,-0.42,19,'#ffc978','#ff655e',29,0],
         [211,31,-0.21,18,'#82cfff','#cf8aff',26,1],
@@ -2770,7 +2785,7 @@
         }
 
         // Small highlights on the champagne bottle foils after the toast.
-        const toast=(t%12);
+        const toast=partyPhase(t);
         if(isNight&&toast>=10&&toast<11.4){
           const a=(1-(toast-10)/1.4)*.55;
           frameBuf.addGlow(119,97,hex('#ffe6a6'),a);
@@ -2965,15 +2980,15 @@
       function playSceneAudio(before,after) {
         if(!soundOn||!isPlaying||!audioCtx||audioCtx.state!=='running')return;
         const when=audioCtx.currentTime+.012;
-        const phase=after%12;
+        const phase=partyPhase(after);
         musicMix.gain.setTargetAtTime(duskMode==='medianoche'&&phase>6.7&&phase<10.6?.36:.73,when,.09);
         if(duskMode==='medianoche'&&Math.floor(before)!==Math.floor(after)){
-          const beat=Math.floor(after)%12;
-          if(beat>=1 && beat<=9){
+          const beat=Math.floor(after)%PARTY_LOOP;
+          if(beat>=1 && beat<COUNTDOWN_SECONDS){
             // Short TV countdown tones, with a higher pitch over the last three seconds.
             fxTone(beat>=7?784:523,beat>=7?768:516,.12,beat>=7?.070:.048,when,'triangle');
           }
-          if(beat===10){
+          if(beat===COUNTDOWN_SECONDS){
             // Glasses, applause and a soft chord as the screen reaches zero.
             for(const [i,hz] of [523.25,659.25,783.99,1046.5].entries()){
               fxTone(hz,hz,.60-i*.06,.055-i*.008,when+i*.042,'triangle');
@@ -3247,8 +3262,8 @@
             tctx.imageSmoothingEnabled = false;
 
             const frames = [];
-            const numFrames = 75;
-            const loopDuration = 12.0;
+            const loopDuration = PARTY_LOOP;
+            const numFrames = loopDuration * 5;
             for (let i = 0; i < numFrames; i++) {
               renderFrameAt((i / numFrames) * loopDuration);
               tctx.drawImage(canvas, 0, 0, gw, gh);
@@ -3256,7 +3271,7 @@
             }
             renderFrameAt(animTime);
 
-            const gifBytes = encodeGIF(frames, gw, gh, 16);
+            const gifBytes = encodeGIF(frames, gw, gh, 20);
             const blob = new Blob([gifBytes], { type: 'image/gif' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
