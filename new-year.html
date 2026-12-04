@@ -144,6 +144,26 @@
       opacity: 0.6;
       cursor: wait;
     }
+    .scene-details {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .scene-details h2 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
+    .scene-details dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 20px;
+      margin: 0;
+      font-size: .875rem;
+      line-height: 1.5;
+    }
+    .scene-details dt { margin-bottom: 2px; font-weight: 650; }
+    .scene-details dd { margin: 0; color: var(--muted); }
+    @media (max-width: 600px) {
+      .scene-details dl { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -174,6 +194,28 @@
         </div>
       </div>
     </div>
+
+    <section class="scene-details" aria-labelledby="scene-details-heading">
+      <h2 id="scene-details-heading">Detalles de la escena</h2>
+      <dl>
+        <div>
+          <dt>Vista de Santiago</dt>
+          <dd>La Torre Entel y la Cordillera de los Andes se recortan contra el cielo del atardecer. En Medianoche, los fuegos artificiales iluminan la ciudad.</dd>
+        </div>
+        <div>
+          <dt>Terraza y asado</dt>
+          <dd>Dos personajes con gorros plateados brindan junto a la parrilla. La guirnalda «HAPPY NEW YEAR 2027» cruza la ventana.</dd>
+        </div>
+        <div>
+          <dt>Living de Año Nuevo</dt>
+          <dd>Los globos se balancean a ambos lados de la tele, con el router y la consola sobre el mueble. Busca el champán en la mesa, los lentes 2027 sobre la alfombra y al quiltro en su cama.</dd>
+        </div>
+        <div>
+          <dt>Televisión y controles</dt>
+          <dd>En Atardecer, la tele muestra la previa. En Medianoche, cuenta de 10 a 1 y cambia a 2027 durante tres segundos. Puedes activar el audio, pausar la escena o descargarla en PNG y GIF.</dd>
+        </div>
+      </dl>
+    </section>
   </main>
 
   <script>
