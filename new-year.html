@@ -208,7 +208,7 @@
         </div>
         <div>
           <dt>Living de Año Nuevo</dt>
-          <dd>Los globos se balancean a ambos lados de la tele, con el router y la consola sobre el mueble. Busca el champán en la mesa, los lentes 2027 sobre la alfombra y al quiltro en su cama.</dd>
+          <dd>Los globos se balancean a ambos lados de la tele, con las luces del router titilando junto a la consola. Busca el champán en la mesa, los lentes 2027 sobre la alfombra y al quiltro en su cama.</dd>
         </div>
         <div>
           <dt>Televisión y controles</dt>
@@ -1483,8 +1483,10 @@
         const shade = c(isNight ? '#28367f' : '#3d4488');
         drawDitheredGlow(buf, 174, 57, 12, c(year ? '#79bcff' : '#6884f4'), isNight ? .25 : .08);
         // La banda se oscurece hacia los bordes para conservar la curvatura de la torre.
-        for (let y = 54; y <= 61; y++) {
-          const border = y === 54 || y === 61;
+        // De tarde hay una fila azul adicional debajo del símbolo.
+        const screenBottom = isNight ? 61 : 62;
+        for (let y = 54; y <= screenBottom; y++) {
+          const border = y === 54 || y === screenBottom;
           const w = border ? 7 : 8;
           for (let x = -w; x <= w; x++) {
             const curve = .42 + .52 * Math.sqrt(Math.max(0, 1 - (x / 9) ** 2));
@@ -1500,10 +1502,9 @@
             });
           }));
         } else {
-          // Letra más compacta para dejar aire bajo la línea azul.
+          // Variante compacta del símbolo, sin líneas por encima.
           const mark = ['01100110', '10010001', '11110001', '10000001', '01110110'];
           const cyan = c('#d7f5ff'), orange = c('#ffab53');
-          buf.hline(170, 173, 54, c('#80b4ff'));
           mark.forEach((row, y) => [...row].forEach((pixel, x) => {
             if (pixel === '1') buf.set(170 + x, 56 + y, x >= 5 ? orange : cyan);
           }));
@@ -1582,6 +1583,18 @@
           const x=27+(i*8+Math.floor(t*9))%46;
           buf.hline(x,x+3,72,c(i%2?'#df728d':'#78b8e2'));
         }
+      }
+
+
+      function drawRouterLights(buf, t) {
+        // El LED de encendido (x = 30) no cambia. Los otros muestran actividad.
+        const step = Math.floor(partyPhase(t) * 4);
+        const phase = step % 4;
+        const dim = hex('#577353');
+        const active = hex('#c5ef9d');
+        buf.set(32, 83, phase === 1 || phase === 2 ? active : dim);
+        buf.set(34, 83, phase === 2 || phase === 3 ? active : dim);
+        buf.set(36, 83, step % 13 === 3 || step % 13 === 4 ? hex('#a1e4c2') : dim);
       }
 
       function drawPartyDetails(buf) {
@@ -2898,6 +2911,7 @@
         // 11. Hand-crafted realistic golden-brown quiltro curled snugly in pet bed
         drawCozyDog(frameBuf, t);
 
+        drawRouterLights(frameBuf, t);
         drawEntelScreen(frameBuf, t, isNight);
         drawTV(frameBuf, t, isNight);
 
