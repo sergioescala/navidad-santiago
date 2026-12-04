@@ -2,6 +2,8 @@
 
 https://sergioescala.github.io/navidad-santiago/
 
+![Navidad en Santiago — animación pixel art](navidad-santiago-atardecer-twinkle.gif)
+
 Animación interactiva en pixel art (`256×144`, estilo 16-bit) de una nochebuena de verano en Santiago de Chile, construida en un solo archivo HTML5 Canvas sin dependencias externas.
 
 ## Detalles de la escena
