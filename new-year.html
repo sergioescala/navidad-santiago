@@ -153,7 +153,7 @@
       <p class="caption">Una ventana al verano santiaguino</p>
     </header>
     <div class="frame">
-      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel y una televisión con conteo regresivo."></canvas>
+      <canvas id="scene" width="256" height="144" class="pixel-art" role="img" aria-label="Escena animada en pixel art: un living y una terraza con vista a la Torre Entel. La televisión muestra la previa al atardecer y el conteo regresivo a medianoche."></canvas>
       <div class="badge">
         <span class="badge-dot"></span>
         <span id="badge-label">Año Nuevo en Santiago · Atardecer</span>
@@ -1401,7 +1401,9 @@
         '6': ['111','100','111','101','111'], '7': ['111','001','010','010','010'],
         '8': ['111','101','111','101','111'], '9': ['111','101','111','001','111'],
         'V': ['101','101','101','101','010'], 'I': ['111','010','010','010','111'],
-        'O': ['111','101','101','101','111']
+        'O': ['111','101','101','101','111'],
+        'P': ['110','101','110','100','100'], 'R': ['110','101','110','101','101'],
+        'E': ['111','100','110','100','111'], 'A': ['010','101','111','101','101']
       };
 
       function drawTV(buf,t,isNight) {
@@ -1450,7 +1452,13 @@
         buf.rect(48,53,28,15,c('#161f49'));
         buf.hline(49,74,53,c('#8078bc'));
         buf.hline(49,74,67,c('#504a86'));
-        if(tv<10.75){
+        if(!isNight){
+          // The broadcast is live, but the clock only starts in Midnight mode.
+          words('PREVIA',51,56,1,c('#ffdfa0'));
+          for(let x=50;x<=73;x++){
+            if((x+Math.floor(t*5))%8<5)buf.set(x,65,c('#88b2cf'));
+          }
+        } else if(tv<10.75){
           const numeral=String(tv<10?10-Math.floor(tv):0).padStart(2,'0');
           words(numeral,55,55,2,pale);
           const elapsed=Math.min(24,Math.floor(tv*2.4));
@@ -2794,7 +2802,7 @@
 
         // Small highlights on the champagne bottle foils after the toast.
         const toast=(t%12);
-        if(toast>=10&&toast<11.4){
+        if(isNight&&toast>=10&&toast<11.4){
           const a=(1-(toast-10)/1.4)*.55;
           frameBuf.addGlow(119,97,hex('#ffe6a6'),a);
           frameBuf.addGlow(127,98,hex('#ffe6a6'),a*.8);
@@ -2990,8 +2998,8 @@
         if(!soundOn||!isPlaying||!audioCtx||audioCtx.state!=='running')return;
         const when=audioCtx.currentTime+.012;
         const phase=after%12;
-        musicMix.gain.setTargetAtTime(phase>6.7&&phase<10.6?.36:.73,when,.09);
-        if(Math.floor(before)!==Math.floor(after)){
+        musicMix.gain.setTargetAtTime(duskMode==='medianoche'&&phase>6.7&&phase<10.6?.36:.73,when,.09);
+        if(duskMode==='medianoche'&&Math.floor(before)!==Math.floor(after)){
           const beat=Math.floor(after)%12;
           if(beat>=1 && beat<=9){
             // Short TV countdown tones, with a higher pitch over the last three seconds.
