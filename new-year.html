@@ -173,7 +173,7 @@
       </div>
       <div class="group" role="group" aria-label="Reproducción y descarga">
         <button id="play-toggle" title="Pausar o reanudar animación">Pausar</button>
-        <button id="sound-toggle" aria-pressed="false" title="Activar o silenciar la melodía de Año Nuevo">♪ Activar</button>
+        <button id="sound-toggle" aria-pressed="false" title="Activar o silenciar música, conteo y efectos de Año Nuevo">♪ Activar</button>
         <div class="divider">
           <button id="export-png" title="Descargar imagen PNG 4x">PNG</button>
           <button id="export-gif" title="Exportar GIF animado (12 s)">GIF</button>
@@ -1457,6 +1457,11 @@
         for(let y=46;y<=74;y++) buf.hline(26,78,y,strips[Math.min(5,Math.floor((y-46)/5))]);
         buf.rect(26,69,53,6,c('#19274b'));
         buf.hline(26,78,69,c('#736ea1'));
+        for(let x=27;x<78;x++){
+          if(x%3===0)buf.blend(x,46,c('#bef1ff'),.42);
+          if(x%2===0)buf.blend(x,74,c('#7496d2'),.22);
+        }
+        for(let y=48;y<68;y+=3)buf.blend(78,y,c('#b4cdf0'),.34);
         // Estudio de televisión: focos, grada, dos animadores y ticker.
         for(const [x,d] of [[32,5],[43,-3],[73,-7]]){
           for(let i=0;i<17;i++){
@@ -1504,6 +1509,71 @@
         }
       }
 
+      function drawPartyDetails(buf) {
+        const c=hex;
+        // Streamers follow the existing perspective, behind the TV.
+        for (const [x,y,long,phase,base,hi] of [
+          [10,26,22,.2,'#996b87','#d6a2ad'], [69,23,15,1.3,'#ad835b','#e0ae78'],
+          [84,23,18,2,'#687e9c','#9eabc4']
+        ]) {
+          for(let i=0;i<long;i++){
+            const px=x+Math.round(Math.sin(i*.49+phase)*2);
+            buf.set(px,y+i,c(i%4<2?hi:base));
+            if(i%4===0) buf.set(px+1,y+i,c(base));
+          }
+        }
+        // Incised details and party hats on top of the walnut console.
+        for (let i=0;i<4;i++) {
+          buf.hline(27+i,35-i,84-i,c(i%2?'#f1be81':'#c47b68'));
+          buf.hline(69+i,77-i,84-i,c(i%2?'#9ad6cc':'#637fae'));
+        }
+        buf.set(31,80,c('#ffe6aa')); buf.set(73,80,c('#d3fff2'));
+        for(const x of [30,48,66]){
+          buf.hline(x,x+9,100,c('#704135'));
+          buf.set(x,91,c('#d09262'));
+          buf.set(x+9,98,c('#724537'));
+        }
+        // Sparse foil confetti along the terrazzo threshold and lower molding.
+        const rnd=mulberry32(911);
+        const foil=['#d7ad79','#d485a0','#8796b8'].map(c);
+        for(let i=0;i<21;i++){
+          const x=16+Math.floor(rnd()*72), y=109+Math.floor(rnd()*28);
+          buf.blend(x,y,foil[i%3],.62);
+          if(i%3===0)buf.blend(x-1,y-1,foil[i%3],.36);
+        }
+      }
+
+      function drawWindowReflections(buf,t,isNight) {
+        const warm=hex('#ffc278'), cool=hex('#83a9fa');
+        const gold=isNight?cool:warm;
+        // Color skims along the rails and nearby terracotta instead of washing out the room.
+        for (let x=148;x<207;x++){
+          const weight=Math.max(0,1-Math.abs(x-175)/31);
+          const broken=((x+Math.floor(t*2))%7<4)?.68:.31;
+          buf.blend(x,75,gold,weight*broken*.32);
+          if(x>154&&x<197){
+            buf.blend(x,97,gold,weight*broken*.14);
+            if(x%3===0)buf.blend(x,98,gold,weight*.15);
+          }
+        }
+        if(!isNight) return;
+        for(const f of shows){
+          const elapsed=((t-f.delay)%9+9)%9-.38;
+          if(elapsed<0||elapsed>.57)continue;
+          const amount=(1-elapsed/.57)*.24;
+          const pane=f.x<174?100:246;
+          for(let y=28;y<92;y++){
+            const fade=Math.max(0,1-Math.abs(y-f.y-14)/37);
+            if(y%3!==0)buf.blend(pane,y,f.primary,amount*fade);
+            if(y%5===0)buf.blend(pane+(pane<150?1:-1),y,f.secondary,amount*fade*.6);
+          }
+          for(let x=Math.max(103,f.x-17);x<=Math.min(243,f.x+17);x++){
+            const p=amount*(1-Math.abs(x-f.x)/19);
+            if(x%3!==0)buf.blend(x,75,f.primary,p);
+          }
+        }
+      }
+
       function buildBaseScene(modeKey, collectMeta) {
         const pal = PALETTES[modeKey];
         const isNight = modeKey === 'medianoche';
@@ -1520,6 +1590,7 @@
         drawParrillaBase(buf);
 
         drawNewYearDecor(buf, collectMeta);
+        drawPartyDetails(buf);
 
         drawChileanTable(buf);
         drawPetBedBase(buf);
@@ -2642,6 +2713,8 @@
           }
         }
 
+        drawWindowReflections(frameBuf, t, isNight);
+
         // 3. Realistic Pleated Linen Drapes with tie-back & gentle hem breeze
         drawRealisticCurtains(frameBuf, pal, t);
 
@@ -2727,6 +2800,14 @@
           frameBuf.blend(mx + (wingUp ? -1 : 1), my - (wingUp ? 1 : 0), hex('#e8d4b5'), 0.45);
         }
 
+        // Light from the TV and the candle is confined to nearby surfaces.
+        const screenCol = hex(isNight ? '#82b6ff' : '#7a9acc');
+        const screenPulse = .10 + .04*Math.sin(t*1.6);
+        for(let y=91;y<=104;y++) for(let x=28;x<=76;x++){
+          const fall=Math.max(0,1-Math.abs(x-52)/27)*(105-y)/15;
+          if((x+y)%3!==0) frameBuf.blend(x,y,screenCol,fall*screenPulse);
+        }
+
         // 10. Flickering candle on center side table
         drawCandleFlame(frameBuf, t, glowBoost);
 
@@ -2750,7 +2831,9 @@
         if (isPlaying) {
           accum += dt;
           if (accum >= FRAME_STEP) {
+            const before = animTime;
             animTime += accum;
+            playSceneAudio(before, animTime);
             accum = 0;
             renderFrameAt(animTime);
           }
@@ -2770,7 +2853,7 @@
       const pngBtn = document.getElementById('export-png');
       const gifBtn = document.getElementById('export-gif');
 
-      // --- Nostalgic 8/16-Bit Christmas Tree Lights Music Box (Web Audio API, 100% self-contained) ---
+      // Audio de Año Nuevo, sintetizado localmente con Web Audio.
       const NOTE_MIDI = {
         C3:48, D3:50, E3:52, F3:53, G3:55, A3:57, B3:59,
         C4:60, D4:62, E4:64, F4:65, G4:67, A4:69, B4:71,
@@ -2792,6 +2875,10 @@
       let soundOn = false;
       let audioCtx = null;
       let masterGain = null;
+      let musicMix = null;
+      let effectMix = null;
+      let sceneNoise = null;
+      let soundEpoch = 0;
       let musicTimer = null;
       let songIdx = 0;
       let noteIdx = 0;
@@ -2803,12 +2890,23 @@
         if (!AC) return;
         audioCtx = new AC();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.72;
+        masterGain.gain.value = .77;
+        musicMix = audioCtx.createGain();
+        musicMix.gain.value = .72;
+        effectMix = audioCtx.createGain();
+        effectMix.gain.value = .88;
+        musicMix.connect(masterGain);
+        effectMix.connect(masterGain);
+        const n = Math.floor(audioCtx.sampleRate * 1.8);
+        sceneNoise = audioCtx.createBuffer(1,n,audioCtx.sampleRate);
+        const wave = sceneNoise.getChannelData(0);
+        const seeded = mulberry32(2027);
+        for(let i=0;i<n;i++) wave[i] = seeded()*2-1;
 
         // Warm 16-bit low-pass filter + subtle cozy living-room echo
         const lpf = audioCtx.createBiquadFilter();
         lpf.type = 'lowpass';
-        lpf.frequency.value = 3400;
+        lpf.frequency.value = 4300;
         lpf.Q.value = 0.7;
 
         const delay = audioCtx.createDelay(0.5);
@@ -2816,7 +2914,7 @@
         const fb = audioCtx.createGain();
         fb.gain.value = 0.16;
         const wet = audioCtx.createGain();
-        wet.gain.value = 0.22;
+        wet.gain.value = 0.12;
 
         masterGain.connect(lpf);
         lpf.connect(audioCtx.destination);
@@ -2831,17 +2929,17 @@
         if (!audioCtx || !masterGain) return;
         if (noteName && NOTE_MIDI[noteName]) {
           const freq = midiFreq(NOTE_MIDI[noteName]);
-          // 1. Classic 8-bit Christmas tree-lights square/pulse lead
+          // Softer music-box lead for the traditional New Year melody.
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = 'square';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, startTime);
           gain.gain.setValueAtTime(0.0001, startTime);
-          gain.gain.linearRampToValueAtTime(0.068, startTime + 0.012);
+          gain.gain.linearRampToValueAtTime(0.052, startTime + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.022, startTime + Math.max(0.06, durSec * 0.65));
           gain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.08, durSec * 0.94));
           osc.connect(gain);
-          gain.connect(masterGain);
+          gain.connect(musicMix);
           osc.start(startTime);
           osc.stop(startTime + durSec + 0.02);
 
@@ -2851,10 +2949,10 @@
           bell.type = 'triangle';
           bell.frequency.setValueAtTime(freq * 2, startTime);
           bGain.gain.setValueAtTime(0.0001, startTime);
-          bGain.gain.linearRampToValueAtTime(0.048, startTime + 0.006);
+          bGain.gain.linearRampToValueAtTime(0.028, startTime + 0.006);
           bGain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.min(0.24, durSec * 0.85));
           bell.connect(bGain);
-          bGain.connect(masterGain);
+          bGain.connect(musicMix);
           bell.start(startTime);
           bell.stop(startTime + Math.min(0.26, durSec) + 0.02);
         }
@@ -2867,18 +2965,76 @@
           bOsc.frequency.setValueAtTime(midiFreq(NOTE_MIDI[bassName]), startTime);
           const bDur = Math.max(0.26, durSec * 1.15);
           bGain.gain.setValueAtTime(0.0001, startTime);
-          bGain.gain.linearRampToValueAtTime(0.072, startTime + 0.018);
+          bGain.gain.linearRampToValueAtTime(0.055, startTime + 0.018);
           bGain.gain.exponentialRampToValueAtTime(0.0001, startTime + bDur);
           bOsc.connect(bGain);
-          bGain.connect(masterGain);
+          bGain.connect(musicMix);
           bOsc.start(startTime);
           bOsc.stop(startTime + bDur + 0.02);
         }
       }
 
+      function fxTone(hz,endHz,dur,volume,when,kind='sine') {
+        const osc=audioCtx.createOscillator(), g=audioCtx.createGain();
+        osc.type=kind;
+        osc.frequency.setValueAtTime(hz,when);
+        osc.frequency.exponentialRampToValueAtTime(endHz,when+dur*.88);
+        g.gain.setValueAtTime(.0001,when);
+        g.gain.linearRampToValueAtTime(volume,when+Math.min(.018,dur*.22));
+        g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+        osc.connect(g);g.connect(effectMix);
+        osc.start(when);osc.stop(when+dur+.02);
+      }
+
+      function fxTexture(freq,dur,volume,when,filter='bandpass',q=.72) {
+        const src=audioCtx.createBufferSource(), bp=audioCtx.createBiquadFilter(), g=audioCtx.createGain();
+        src.buffer=sceneNoise;
+        bp.type=filter;bp.frequency.value=freq;bp.Q.value=q;
+        g.gain.setValueAtTime(.0001,when);
+        g.gain.linearRampToValueAtTime(volume,when+Math.min(.055,dur*.23));
+        g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+        src.connect(bp);bp.connect(g);g.connect(effectMix);
+        src.start(when,Math.min(.55,(freq%29)/51));src.stop(when+dur+.012);
+      }
+
+      function playSceneAudio(before,after) {
+        if(!soundOn||!isPlaying||!audioCtx||audioCtx.state!=='running')return;
+        const when=audioCtx.currentTime+.012;
+        const phase=after%12;
+        musicMix.gain.setTargetAtTime(phase>6.7&&phase<10.6?.36:.73,when,.09);
+        if(Math.floor(before)!==Math.floor(after)){
+          const beat=Math.floor(after)%12;
+          if(beat>=1 && beat<=9){
+            // Short TV countdown tones, with a higher pitch over the last three seconds.
+            fxTone(beat>=7?784:523,beat>=7?768:516,.12,beat>=7?.070:.048,when,'triangle');
+          }
+          if(beat===10){
+            // Glasses, applause and a soft chord as the screen reaches zero.
+            for(const [i,hz] of [523.25,659.25,783.99,1046.5].entries()){
+              fxTone(hz,hz,.60-i*.06,.055-i*.008,when+i*.042,'triangle');
+            }
+            fxTone(1980,1960,.24,.054,when+.15);
+            fxTone(2650,2602,.22,.035,when+.21);
+            fxTexture(510,1.05,.106,when+.10,'bandpass',.61);
+            for(let i=0;i<9;i++)fxTexture(960+i*64,.10,.052,when+.11+i*.087+(i%2)*.022);
+          }
+        }
+        if(duskMode==='medianoche'){
+          for(const f of shows){
+            const onset=f.delay+.38;
+            if(Math.floor((before-onset)/9)===Math.floor((after-onset)/9))continue;
+            fxTone(91,39,.40,.069,when+.09);
+            fxTexture(370,.39,.095,when+.10,'lowpass',.68);
+            for(let i=0;i<3;i++)fxTexture(1750+i*510,.12,.052-i*.011,when+.18+i*.061);
+          }
+        }
+      }
+
       function pumpMusic() {
         if (!soundOn || !isPlaying || !audioCtx) return;
-        const lookAhead = 0.24;
+        if(audioCtx.state!=='running') return;
+        const lookAhead = 0.20;
+        if(nextNoteTime<audioCtx.currentTime-.12)nextNoteTime=audioCtx.currentTime+.02;
         while (nextNoteTime < audioCtx.currentTime + lookAhead) {
           const song = NEW_YEAR_MELODY[songIdx];
           const [mel, beats, bass] = song.notes[noteIdx];
@@ -2901,17 +3057,26 @@
       }
 
       function startMusic() {
-        initAudio();
-        if (!audioCtx) return;
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        nextNoteTime = audioCtx.currentTime + 0.04;
-        if (!musicTimer) musicTimer = setInterval(pumpMusic, 75);
-        pumpMusic();
+        const epoch=++soundEpoch;
+        try { initAudio(); } catch (_) { soundOn=false; updateSoundButton(); return; }
+        if (!audioCtx) { soundOn=false; updateSoundButton(); return; }
+        const ready=()=>{
+          if(epoch!==soundEpoch||!soundOn||!isPlaying)return;
+          masterGain.gain.setTargetAtTime(.77,audioCtx.currentTime,.03);
+          nextNoteTime=audioCtx.currentTime+.04;
+          if (!musicTimer) musicTimer=setInterval(pumpMusic,75);
+          pumpMusic();
+        };
+        if(audioCtx.state==='running') ready();
+        else audioCtx.resume().then(ready).catch(()=>{
+          if(epoch===soundEpoch){soundOn=false;updateSoundButton();}
+        });
       }
 
       function stopMusic() {
         if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+        soundEpoch++;
+        if(audioCtx) masterGain.gain.setValueAtTime(.0001,audioCtx.currentTime);
       }
 
       soundBtn.addEventListener('click', () => {
