@@ -82,48 +82,60 @@
       background: #fcd34d;
     }
     .controls {
-      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-      gap:8px 12px; font-size:13px;
+      display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between;
+      gap:8px; font-size:13px; max-width:100%; overflow-x:auto; padding:2px;
     }
-    .group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-    .group button {
+    .group { display:flex; flex:0 0 auto; flex-wrap:nowrap; align-items:center; gap:6px; }
+    .group button, .lights-picker select {
       appearance:none; font:inherit; font-size:12.5px; min-height:38px; padding:6px 12px;
       border-radius:6px; border:1px solid var(--border); background:var(--surface);
-      color:var(--text); cursor:pointer;
-      transition:background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      color:var(--text); cursor:pointer; white-space:nowrap;
     }
-    .group button:hover { background:var(--surface-hover); border-color:#4a3d66; }
+    .group button:hover, .lights-picker select:hover { background:var(--surface-hover); border-color:#4a3d66; }
     .group button.is-active {
       background:#f8cd82; border-color:#f8cd82; color:var(--accent-text); font-weight:650;
     }
-    .group button:focus-visible, .heading a:focus-visible {
-      outline:2px solid var(--accent); outline-offset:3px;
-    }
+    .group button:focus-visible, .heading a:focus-visible, .edition-button:focus-visible,
+    .lights-picker:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
     .group button:disabled { opacity:.6; cursor:wait; }
     #scene-modes button { min-width:94px; }
-    .render-actions button { white-space:nowrap; }
     #sound-toggle { min-width:122px; }
-    .extra-controls { display:grid; gap:6px; }
-    .extra-controls-label { margin:0; font-size:.72rem; color:var(--muted); font-weight:650; letter-spacing:.04em; }
-    .heading {
-      display:grid; grid-template-columns:minmax(0,1fr) auto;
-      grid-template-areas:"title link" "credit credit"; align-items:start; gap:7px 18px;
+    .control-short, .lights-picker-icon { display:none; }
+    .lights-picker { position:relative; border-radius:6px; }
+    .lights-picker select { appearance:auto; }
+    .heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; column-gap:18px; row-gap:6px; }
+    h1 { margin:0; font-size:clamp(1.30rem,3.6vw,2rem); font-weight:720; letter-spacing:-.045em; line-height:1.12; }
+    .title-kind { white-space:nowrap; color:#efc47d; font-size:.52em; font-weight:650; letter-spacing:.025em; }
+    .site-credit { color:var(--muted); margin:0 0 0 auto; font-size:.875rem; text-align:right; }
+    .site-credit-name { white-space:nowrap; color:var(--accent); font-weight:650; text-underline-offset:3px; }
+    .site-credit-name:hover { color:var(--text); }
+    .edition-nav { display:flex; justify-content:center; }
+    .edition-button {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:42px;
+      padding:5px 16px; border:1px solid var(--accent); border-radius:7px;
+      background:var(--surface); color:var(--accent); font-size:.875rem; font-weight:650;
+      text-decoration:none;
     }
-    .heading-title { grid-area:title; }
-    h1 { margin:0; font-size:clamp(1.48rem,4vw,2.65rem); font-weight:720; letter-spacing:-.045em; line-height:1.12; }
-    .kicker { color:#efc47d; font-size:.875rem; letter-spacing:.14em; margin:0 0 4px; }
-    .heading-link { grid-area:link; justify-self:end; padding:2px 0; }
-    .heading a { color:var(--accent); font-size:.875rem; font-weight:650; text-underline-offset:3px; }
-    .heading a:hover { color:var(--text); }
-    .site-credit { grid-area:credit; color:var(--muted); margin:0; font-size:.875rem; }
-    .site-credit-name { white-space:nowrap; }
+    .edition-button:hover { background:var(--surface-hover); text-decoration:underline; text-underline-offset:3px; }
     @media (max-width:600px) {
       body { padding:14px 10px; align-items:flex-start; }
-      .heading { grid-template-columns:minmax(0,1fr); grid-template-areas:"title" "link" "credit"; }
-      .heading-link { justify-self:start; }
-      .controls { align-items:flex-start; flex-direction:column; }
-      .group button { min-height:44px; }
-      .render-actions button { padding-inline:9px; }
+      .site-credit { flex-basis:100%; font-size:.8rem; }
+      .controls { gap:5px; }
+      .group { gap:4px; }
+      .group button { min-width:38px; min-height:44px; padding-inline:4px; }
+      #scene-modes button { min-width:42px; }
+      #sound-toggle { min-width:38px; }
+      .control-full { display:none; }
+      .control-short { display:inline; }
+      .lights-picker { flex:0 0 38px; height:44px; }
+      .lights-picker-icon {
+        display:grid; place-items:center; width:38px; height:44px; border:1px solid var(--border);
+        border-radius:6px; background:var(--surface); color:var(--text);
+      }
+      .lights-picker select {
+        position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0; font-size:16px;
+      }
+      .edition-button { min-height:44px; }
       .badge { top:5px; left:5px; padding:2px 5px; font-size:10px; }
     }
     .scene-details {
@@ -151,9 +163,8 @@
 <body>
   <main class="wrap">
     <header class="heading">
-      <div class="heading-title"><p class="kicker">SANTIAGO DE CHILE · PIXEL ART</p><h1>Navidad en Santiago</h1></div>
-      <a class="heading-link" href="./new-year.html">Ver Año Nuevo <span aria-hidden="true">→</span></a>
-      <p class="site-credit">Hecho con ♥️ en Chile 🇨🇱 por <a class="site-credit-name" href="https://github.com/sergioescala">Sergio</a></p>
+      <h1>Navidad en Santiago <span class="title-kind">* Pixel Art</span></h1>
+      <p class="site-credit">Hecho con amor en Chile 🇨🇱 por <a class="site-credit-name" href="https://github.com/sergioescala" aria-label="Sergio, perfil en GitHub">Sergio</a></p>
     </header>
     <div class="frame">
       <canvas id="scene" width="256" height="144" class="pixel-art"></canvas>
@@ -165,25 +176,28 @@
 
     <div class="controls">
       <div id="scene-modes" class="group" role="group" aria-label="Momento de la escena">
-        <button type="button" class="is-active" data-scene="atardecer" aria-pressed="true">Atardecer</button>
-        <button type="button" data-scene="nochebuena" aria-pressed="false">Nochebuena</button>
+        <button type="button" class="is-active" data-scene="atardecer" aria-pressed="true" aria-label="Atardecer" title="Atardecer"><span class="control-full">Atardecer</span><span class="control-short" aria-hidden="true">Tarde</span></button>
+        <button type="button" data-scene="nochebuena" aria-pressed="false" aria-label="Nochebuena" title="Nochebuena"><span class="control-full">Nochebuena</span><span class="control-short" aria-hidden="true">Noche</span></button>
       </div>
       <div class="group render-actions" role="group" aria-label="Reproducción y descarga">
-        <button type="button" id="play-toggle" title="Pausar o reanudar animación">Pausar</button>
-        <button type="button" id="sound-toggle" aria-pressed="false" title="Activar o silenciar el sonido">Sonido: apagado</button>
+        <button type="button" id="play-toggle" aria-label="Pausar" title="Pausar o reanudar animación"><span class="control-full" id="play-label">Pausar</span><span class="control-short" id="play-icon" aria-hidden="true">Ⅱ</span></button>
+        <button type="button" id="sound-toggle" aria-label="Sonido: apagado" aria-pressed="false" title="Activar o silenciar el sonido"><span class="control-full" id="sound-label">Sonido: apagado</span><span class="control-short" id="sound-icon" aria-hidden="true">♪</span></button>
         <button type="button" id="export-png" title="Descargar imagen PNG 4×">PNG</button>
         <button type="button" id="export-gif" title="Exportar GIF animado (9 s)">GIF</button>
+        <div class="lights-picker">
+          <span class="lights-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 7 10h3l-5 7h14l-5-7h3l-5-7Zm0 14v4"/></svg></span>
+          <select id="tree-lights" aria-label="Luces del árbol" title="Luces del árbol">
+            <option value="twinkle">Destellos</option>
+            <option value="pulse">Pulso</option>
+            <option value="cascade">Cascada</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <div class="extra-controls">
-      <p id="tree-lights-label" class="extra-controls-label">LUCES DEL ÁRBOL</p>
-      <div class="group" role="group" aria-labelledby="tree-lights-label">
-        <button type="button" data-mode="twinkle" class="mode-btn is-active" aria-pressed="true">Destellos</button>
-        <button type="button" data-mode="pulse" class="mode-btn" aria-pressed="false">Pulso</button>
-        <button type="button" data-mode="cascade" class="mode-btn" aria-pressed="false">Cascada</button>
-      </div>
-    </div>
+    <nav class="edition-nav" aria-label="Otra escena">
+      <a class="edition-button" href="./new-year.html">Ver Año Nuevo <span aria-hidden="true">→</span></a>
+    </nav>
 
     <section class="scene-details" aria-labelledby="scene-details-heading">
       <h2 id="scene-details-heading">Detalles de la escena</h2>
@@ -3184,12 +3198,24 @@
 
       // --- UI Controls ---
       const badgeLabel = document.getElementById('badge-label');
-      const modeBtns = document.querySelectorAll('.mode-btn');
+      const treeLights = document.getElementById('tree-lights');
       const sceneBtns = document.querySelectorAll('[data-scene]');
       const playBtn = document.getElementById('play-toggle');
       const soundBtn = document.getElementById('sound-toggle');
       const pngBtn = document.getElementById('export-png');
       const gifBtn = document.getElementById('export-gif');
+      const playLabel = document.getElementById('play-label');
+      const playIcon = document.getElementById('play-icon');
+      const soundLabel = document.getElementById('sound-label');
+      const soundIcon = document.getElementById('sound-icon');
+      function updatePlayButton() {
+        const label = isPlaying ? 'Pausar' : 'Reproducir';
+        playLabel.textContent = label;
+        playIcon.textContent = isPlaying ? 'Ⅱ' : '▶';
+        playBtn.setAttribute('aria-label', label);
+      }
+      updatePlayButton();
+
 
       // --- Nostalgic 8/16-Bit Christmas Tree Lights Music Box (Web Audio API, 100% self-contained) ---
       const NOTE_MIDI = {
@@ -3355,7 +3381,10 @@
       }
 
       function updateSoundButton() {
-        soundBtn.textContent = soundOn ? 'Sonido: activado' : 'Sonido: apagado';
+        const label = soundOn ? 'Sonido: activado' : 'Sonido: apagado';
+        soundLabel.textContent = label;
+        soundIcon.textContent = soundOn ? '♫' : '♪';
+        soundBtn.setAttribute('aria-label', label);
         soundBtn.setAttribute('aria-pressed', String(soundOn));
         soundBtn.classList.toggle('is-active', soundOn);
       }
@@ -3381,20 +3410,9 @@
         else stopMusic();
       });
 
-      function updateModeButtons() {
-        modeBtns.forEach(btn => {
-          const active = btn.dataset.mode === lightMode;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-pressed', String(active));
-        });
-      }
-
-      modeBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          lightMode = btn.dataset.mode;
-          updateModeButtons();
-          renderFrameAt(animTime);
-        });
+      treeLights.addEventListener('change', () => {
+        lightMode = treeLights.value;
+        renderFrameAt(animTime);
       });
 
       sceneBtns.forEach(btn => btn.addEventListener('click', () => {
@@ -3411,7 +3429,7 @@
 
       playBtn.addEventListener('click', () => {
         isPlaying = !isPlaying;
-        playBtn.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+        updatePlayButton();
         if (soundOn) {
           if (isPlaying) startMusic();
           else stopMusic();
