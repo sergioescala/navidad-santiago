@@ -1483,16 +1483,18 @@
         const shade = c(isNight ? '#28367f' : '#3d4488');
         drawDitheredGlow(buf, 174, 57, 12, c(year ? '#79bcff' : '#6884f4'), isNight ? .25 : .08);
         // La banda se oscurece hacia los bordes para conservar la curvatura de la torre.
-        // De tarde hay una fila azul adicional debajo del símbolo.
-        const screenBottom = isNight ? 61 : 62;
-        for (let y = 54; y <= screenBottom; y++) {
-          const border = y === 54 || y === screenBottom;
+        // Un solo marco para los dos modos; la fila inferior queda bajo el símbolo.
+        const screenTop = 54, screenBottom = 61;
+        for (let y = screenTop; y <= screenBottom; y++) {
+          const border = y === screenTop || y === screenBottom;
           const w = border ? 7 : 8;
           for (let x = -w; x <= w; x++) {
             const curve = .42 + .52 * Math.sqrt(Math.max(0, 1 - (x / 9) ** 2));
             buf.set(174 + x, y, lerpColor(shade, blue, curve * (border ? .63 : 1)));
           }
         }
+        // Borde oscuro entre la pantalla y las ventanas inferiores del mirador.
+        buf.hline(168, 180, screenBottom + 1, c(isNight ? '#141b36' : '#2e2036'));
         if (label) {
           const startX = 174 - Math.floor((label.length * 4 - 1) / 2);
           const ink = c(year ? '#fff2bc' : '#f5f6ff');
