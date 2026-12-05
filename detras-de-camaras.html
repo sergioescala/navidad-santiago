@@ -22,11 +22,11 @@ nav{display:flex;gap:12px;justify-content:space-between;align-items:center;paddi
 .controls{display:grid;grid-template-columns:1fr max-content;gap:10px;align-items:center;padding-bottom:12px}
 #seek{width:100%;margin:0;accent-color:var(--gold);cursor:pointer}.time{font:600 .73rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .buttons{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
-button,select{appearance:none;color:var(--text);border:1px solid #574352;background:#261e29;padding:8px 11px;border-radius:8px;min-height:40px;font:650 .79rem system-ui,sans-serif;cursor:pointer}
-button:hover,select:hover{background:#382836}button.primary{background:var(--gold);color:#241710;border-color:var(--gold);min-width:110px}
+button,select,.download{appearance:none;color:var(--text);border:1px solid #574352;background:#261e29;padding:8px 11px;border-radius:8px;min-height:40px;font:650 .79rem system-ui,sans-serif;cursor:pointer}
+button:hover,select:hover,.download:hover{background:#382836}.download{display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}.download:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button.primary{background:var(--gold);color:#241710;border-color:var(--gold);min-width:110px}
 .chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:13px}.chapters button{text-align:left;background:#1b171d;border-color:#453642;display:grid;gap:5px;padding:9px 10px}.chapters span{font:700 .68rem var(--mono);color:var(--gold)}.chapters button[aria-current="step"]{border-color:var(--gold);background:#342625}.chapters button:hover{background:#3b2b31}
 footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:.8rem} .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(max-width:620px){.chapters{grid-template-columns:repeat(3,minmax(0,1fr))}.caption{min-height:79px}.dek{margin-bottom:14px} nav{padding-bottom:13px}.studio{border-radius:11px}.buttons{gap:5px}button,select{padding:7px 9px}.caption p{font-size:.8rem}}
+@media(max-width:620px){.chapters{grid-template-columns:repeat(3,minmax(0,1fr))}.caption{min-height:79px}.dek{margin-bottom:14px} nav{padding-bottom:13px}.studio{border-radius:11px}.buttons{gap:5px}button,select,.download{padding:7px 9px}.caption p{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -42,7 +42,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
 <div class="controls">
 <label class="sr" for="seek">Posición en la reconstrucción</label><input type="range" id="seek" min="0" max="42" step=".1" value="0"><output class="time" id="time">0:00 / 0:42</output>
 <div class="buttons">
-<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button>
+<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 42 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
 <label class="sr" for="speed">Velocidad de reproducción</label><select id="speed" title="Velocidad"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
 </div></div>
 </section>
@@ -55,7 +55,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       const W = 256;
       const H = 144;
       const canvas = document.getElementById('scene');
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
       ctx.imageSmoothingEnabled = false;
 
       const BAYER4 = [
@@ -3123,15 +3123,36 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       let mouse,selected,loupe;
       function pointer(x,y,click=false){mouse={x,y,click};}
       function editBox(x,y,w,h,label,resize=false) {selected={x,y,w,h,label,resize};}
+      // A single deliberate gesture: trace the floor and the window frame.
+      // Ease to a stop at each drafting corner; do not jump between visual layers.
+      const openingGesture = [
+        [0, -6, 110], [.60, 12, 110], [.84, 12, 110], [2.08, 245, 110],
+        [2.81, 245, 13], [4.00, 98, 13], [4.22, 98, 22],
+        [5.20, 240, 31], [6.33, 125, 48], [7.72, 244, 64]
+      ];
+      function traceOpening(t) {
+        for(let i=1;i<openingGesture.length;i++){
+          const [a,x0,y0]=openingGesture[i-1], [b,x1,y1]=openingGesture[i];
+          if(t>b) continue;
+          const q=beat(t,a,b);
+          pointer(mix(x0,x1,q),mix(y0,y1,q),t>=.62&&t<.84);
+          return;
+        }
+      }
       function drawDraft(t){
-        const q=beat(t,.4,2.55), r=beat(t,1.6,3.9);
+        const q=beat(t,.84,2.08), r=beat(t,2.08,3.94);
         lay(structure,q);
         if(r>0)lay(emptyVista,r);
-        if(t<3.75){
-          const x=13+231*q,y=110-67*beat(t,2.05,3.66);
-          pointer(x,y,t>2.88&&t<3.7);
-          editBox(6,12,244,125,'01 / COMPOSICIÓN');
-        }
+        const floor=12+233*q, vertical=mix(110,13,beat(t,2.08,2.81));
+        const top=mix(245,98,beat(t,2.81,4));
+        pen.save();pen.scale(4,4);pen.strokeStyle='#ffe1a0';pen.lineWidth=.45;
+        pen.globalAlpha=(1-beat(t,3.70,4))*.82;
+        pen.setLineDash([2.3,1.2]);pen.beginPath();
+        pen.moveTo(12,110);pen.lineTo(floor,110);
+        if(t>=2.08)pen.lineTo(245,vertical);
+        if(t>=2.81)pen.lineTo(top,13);
+        pen.stroke();pen.restore();
+        traceOpening(t);
       }
       function draftTree(t){
         const arrive=beat(t,8.05,9.8), scale=1.19-.19*beat(t,10.1,12.0);
@@ -3155,7 +3176,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         wipe(vista0,beat(t,4.02,5.15),92,0,164,H);
         wipe(vista1,beat(t,5.2,6.3),92,0,164,H);
         wipe(vista2,beat(t,6.35,7.75),92,0,164,H);
-        if(t<7.95)pointer(100+146*beat(t,4.08,7.66),t<5.15?25:t<6.30?48:67,t>4.3);
+        if(t<7.95)traceOpening(t);
         lay(rug,beat(t,7.18,8.20),Math.round(-30*(1-beat(t,7.18,8.20))),0);
         if(t>=8&&t<15)draftTree(t);
         if(t>=15) {
