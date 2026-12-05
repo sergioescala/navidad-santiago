@@ -26,7 +26,7 @@ button,select,.download{appearance:none;color:var(--text);border:1px solid #5743
 button:hover,select:hover,.download:hover{background:#382836}.download{display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}.download:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button.primary{background:var(--gold);color:#241710;border-color:var(--gold);min-width:110px}
 .chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:13px}.chapters button{text-align:left;background:#1b171d;border-color:#453642;display:grid;gap:5px;padding:9px 10px}.chapters span{font:700 .68rem var(--mono);color:var(--gold)}.chapters button[aria-current="step"]{border-color:var(--gold);background:#342625}.chapters button:hover{background:#3b2b31}
 footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:.8rem} .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(max-width:620px){.chapters{grid-template-columns:repeat(3,minmax(0,1fr))}.caption{min-height:79px}.dek{margin-bottom:14px} nav{padding-bottom:13px}.studio{border-radius:11px}.buttons{gap:5px}button,select,.download{padding:7px 9px}.caption p{font-size:.8rem}}
+@media(max-width:620px){.chapters{grid-template-columns:repeat(3,minmax(0,1fr))}.caption{min-height:79px}.dek{margin-bottom:14px} nav{padding-bottom:13px;letter-spacing:.055em;gap:6px}nav a{white-space:nowrap}.stagebar{font-size:.58rem;letter-spacing:0;gap:5px}.stagebar span{white-space:nowrap}.studio{border-radius:11px}.buttons{gap:5px}button,select,.download{padding:7px 9px}.caption p{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -42,7 +42,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
 <div class="controls">
 <label class="sr" for="seek">Posición en la reconstrucción</label><input type="range" id="seek" min="0" max="58" step=".1" value="0"><output class="time" id="time">0:00 / 0:58</output>
 <div class="buttons">
-<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif?v=editor58" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 58 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
+<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif?v=montaje58" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 58 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
 <label class="sr" for="speed">Velocidad de reproducción</label><select id="speed" title="Velocidad"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
 </div></div>
 </section>
@@ -3147,13 +3147,9 @@ if (snap) snap("piso", buf);
         mouse=selected=loupe=null;
         pen.clearRect(0,0,overlay.width,overlay.height);
         if(t>=42){renderFrameAt(terminal);return;}
-        // Also draws behind the final dissolve, so seeking is always deterministic.
-        lay(grid);
-        lay(emptyVista);
-        wipe(vista0,beat(t,4.02,5.15),92,0,164,H);
-        wipe(vista1,beat(t,5.2,6.3),92,0,164,H);
-        wipe(vista2,beat(t,6.35,7.75),92,0,164,H);
-        lay(rug,beat(t,7.18,8.20),Math.round(-30*(1-beat(t,7.18,8.20))),0);
+        // Use the finished assembly as the starting point, so the city never
+        // changes between the drag/drop and the tree chapters.
+        lay(assembledRoom);
         if(t>=8&&t<15)draftTree(t);
         if(t>=15) {
           let treeStage=t<16.1?'bare':'ribbon';
@@ -3277,8 +3273,8 @@ if (snap) snap("piso", buf);
       function update(t){
         let idx=0;
         for(let i=1;i<chapterSpec.length;i++)if(t>=chapterSpec[i].at)idx=i;
-        const spec=chapterSpec[idx], title=t>=55?'La escena toma vida':spec.title;
-        let line=t>=55?'Se cierra el editor. El tren, las luces y el living original siguen en movimiento.':spec.line;
+        const spec=chapterSpec[idx], title=t>=54.85?'La escena toma vida':spec.title;
+        let line=t>=54.85?'El editor se retira y el living original queda a pantalla completa.':spec.line;
         if(t>=13.8&&t<19.5)line='Toma una muestra de ventanas encendidas y la pega por grupos en la ciudad.';
         if(t>=19.5&&t<26)line='Coloca la terraza, el cuadro de copihue, el citófono y la alfombra.';
         if(t>=34.3&&t<37.5)line='Un acercamiento revela las esferas, una por una.';
@@ -3286,9 +3282,9 @@ if (snap) snap("piso", buf);
         if(idx!==chapter){chapter=idx;$('chapterCount').textContent=num(idx+1)+' / 06';buttons.forEach((b,i)=>{if(i===idx)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});}
         if($('chapterTitle').textContent!==title)$('chapterTitle').textContent=title;
         if(line!==caption){$('narration').textContent=line;caption=line;}
-        const mode=t>=55?'ESCENA TERMINADA':'EDITOR SIMULADO';
+        const mode=t>=54.85?'ESCENA TERMINADA':'EDITOR SIMULADO';
         if($('modeLabel').textContent!==mode)$('modeLabel').textContent=mode;
-        const nextTool=t>=55?'VISTA FINAL · ATARDECER':'MESA DE TRABAJO · 256 × 144 PX';
+        const nextTool=t>=54.85?'VISTA FINAL · ATARDECER':'MESA DE TRABAJO · 256 × 144 PX';
         if(nextTool!==tool){$('toolLabel').textContent=nextTool;tool=nextTool;}
         if(seconds!==Math.floor(t)){$('time').textContent=timecode(t)+' / 0:58';seconds=Math.floor(t);}
         if(document.activeElement!==seek||!playing){seek.value=t;seek.setAttribute('aria-valuetext',timecode(t)+', '+title);}
@@ -3427,9 +3423,11 @@ if (snap) snap("piso", buf);
         if(outline){g.strokeStyle='#ffe2a0';g.lineWidth=.47;g.setLineDash([1.8,1.25]);g.strokeRect(x-ww/2-.4,y-hh/2-.4,ww+.8,hh+.8);g.setLineDash([]);}
       }
       function placedMark(g,id,t){
-        const [x,y,w,h]=rects[id], a=1-beat(t,dropIndex[id],dropIndex[id]+.28);
-        g.save();g.globalAlpha=a;g.strokeStyle='#ffdf94';g.lineWidth=.65;
-        g.strokeRect(artX+x+.3,artY+y+.3,w-.6,h-.6);g.restore();
+        const [x,y,w,h]=rects[id], a=1-beat(t,dropIndex[id],dropIndex[id]+.34);
+        g.save();g.globalAlpha=a;g.strokeStyle='#89d6ae';g.lineWidth=.7;
+        g.strokeRect(artX+x+.3,artY+y+.3,w-.6,h-.6);
+        const cx=clamp(artX+x+w*.5+5,artX+5,SW-14), cy=clamp(artY+y+h*.5-3,artY+4,163);
+        g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+2,cy+2);g.lineTo(cx+5,cy-2);g.stroke();g.restore();
       }
       const laterPaths=[
         [25.82,...center('alfombra')],[26.18,21,37],[26.42,21,37],[27.72,224,87],
@@ -3445,12 +3443,12 @@ if (snap) snap("piso", buf);
         [47.95,artX+176,artY+55],[50.35,artX+225,artY+48],[52.55,artX+154,artY+115],
         [54.32,artX+200,artY+116],[55,33,15]
       ];
-      function editorFrame(t,sceneTime){
+      function editorFrame(t,sceneTime,zoom){
         const early=t<26, active=early?actionAt(t):null, pending=early?nextPiece(t):null;
-        const afterDrop=early&&actions.find(q=>t>=q.b&&t<q.b+.28);
+        const afterDrop=early&&actions.find(q=>t>=q.b&&t<q.b+.34);
         const mode=t<.52?'':t<15.28?'mover':t<16.25?'copiar':t<19.35?'pegar':t<28.01?'mover':t<33.03?'escala':t<42.05?'modelo':'mover';
         let [mx,my]=early?locate(t):locate(t,laterPaths);
-        if(t>=48&&t<55&&mouse){const q=beat(t,48,48.6)*(1-beat(t,54.25,55));mx=mix(mx,artX+mouse.x,q);my=mix(my,artY+mouse.y,q);}
+        if(t>=48){[mx,my]=locate(t,actorPath);}
         const click=active||[.52,15.28,16.25,17.18,17.92,18.42,18.97,19.35,26.18,28.01,33.03,42.05].some(a=>t>=a&&t<a+.19);
         desk.save();desk.scale(4,4);
         desk.fillStyle='#120f18';desk.fillRect(0,0,SW,SH);
@@ -3481,9 +3479,10 @@ if (snap) snap("piso", buf);
           studioText(desk,t<33?'PINO':t<42?'ADORNOS':t<48?'UTILERÍA':'PERSONAJES',35,147,5.25,'#ffdaa1','center');
           for(let i=0;i<4;i++){desk.fillStyle=['#cc4d63','#f2bc71','#6ba287','#75acd4'][i];desk.fillRect(20+i*8,153,6,4);}
         }
-        desk.fillStyle='#100d16';desk.fillRect(artX-2,artY-2,W+4,H+4);
-        desk.imageSmoothingEnabled=false;desk.drawImage(scene,artX,artY,W,H);
-        desk.imageSmoothingEnabled=true;desk.drawImage(overlay,artX,artY,W,H);
+        const vx=mix(artX,0,zoom), vy=mix(artY,0,zoom), vw=mix(W,SW,zoom), vh=mix(H,SH,zoom);
+        desk.save();desk.globalAlpha=1-zoom;desk.fillStyle='#100d16';desk.fillRect(artX-2,artY-2,W+4,H+4);desk.restore();
+        desk.imageSmoothingEnabled=false;desk.drawImage(scene,vx,vy,vw,vh);
+        desk.save();desk.globalAlpha=1-zoom;desk.imageSmoothingEnabled=true;desk.drawImage(overlay,vx,vy,vw,vh);desk.restore();
         if(t>=14.1&&t<16.56){
           const b=beat(t,14.14,14.45);desk.strokeStyle='#ffe1a0';desk.lineWidth=.55;desk.setLineDash([1.4,1]);
           desk.strokeRect(artX+109,artY+72,Math.max(.2,15*b),Math.max(.2,9*b));desk.setLineDash([]);
@@ -3493,27 +3492,60 @@ if (snap) snap("piso", buf);
           if(t<at||t>=at+.40)continue;desk.save();desk.globalAlpha=1-beat(t,at,at+.4);
           desk.strokeStyle='#ffd688';desk.lineWidth=.65;desk.strokeRect(artX+l+.4,artY+(l===166?40:68),r-l-1,l===166?49:24);desk.restore();
         }
+        if(t>=16.52&&t<19.16){
+          const last=lightGroups.findLast(([at])=>t>=at), flash=last&&t-last[0]<.23;
+          if(!flash&&mx>=artX){
+            desk.save();desk.globalAlpha=.78;
+            const px=Math.min(SW-15,mx+6),py=my-10;
+            desk.fillStyle='#302737';desk.fillRect(px,py,10,6);
+            desk.strokeStyle='#ffe0a2';desk.lineWidth=.55;desk.strokeRect(px,py,10,6);
+            for(const [dx,dy] of [[1.5,1.5],[4.5,1.5],[7.5,1.5],[3,3.5],[6,3.5]]){
+              desk.fillStyle='#ffd381';desk.fillRect(px+dx,py+dy,1,1);
+            }
+            desk.restore();
+          }
+        }
         if(afterDrop)placedMark(desk,afterDrop.id,t);
         if(active){
           const part=rects[active.id], u=clamp((t-active.a)/(active.b-active.a),0,1);
-          const scaleAt=u<.08?0:beat(u,.08,.88), k=mix(pickupScale(part),1,scaleAt);
-          desk.save();desk.beginPath();desk.rect(5,16,SW-10,154);desk.clip();
+          const scaleAt=beat(u,.17,.85), k=mix(pickupScale(part),1,scaleAt);
+          const [bx,by,bw,bh]=part, aim=beat(u,.29,.64)*(1-beat(u,.88,1));
+          desk.save();desk.globalAlpha=.70*aim;desk.strokeStyle='#8fdab7';desk.lineWidth=.62;
+          desk.setLineDash([2,1.3]);desk.strokeRect(artX+bx+.35,artY+by+.35,bw-.7,bh-.7);desk.restore();
+          // Leave the tools readable while the layer gains size inside the canvas.
+          const clipLeft=mix(5,artX-1,beat(u,.29,.64));
+          desk.save();desk.beginPath();desk.rect(clipLeft,16,SW-5-clipLeft,154);desk.clip();
           drawPiece(desk,active.id,mx,my,k,true);desk.restore();
         }
-        desk.fillStyle='#231b27';desk.fillRect(5,172,326,12);
+        desk.globalAlpha=1-zoom;desk.fillStyle='#231b27';desk.fillRect(5,172,326,12);
         let status=active?'ARRASTRANDO: '+rects[active.id][4]:afterDrop?'CAPA COLOCADA: '+rects[afterDrop.id][4]:'EDITANDO LA ESCENA';
         if(t>=14.10&&t<15.28)status='SELECCIONA UNA MUESTRA DE LUCES';
         else if(t>=15.28&&t<16.25)status='COPIAR · MUESTRA DE VENTANAS';
-        else if(t>=16.25&&t<19.35)status='PEGAR · LUCES DE LA CIUDAD';
+        else if(t>=16.25&&t<19.35)status='PEGAR · LUCES DE LA CIUDAD  '+pasteAmount(t)+'/4';
         else if(t>=28.01&&t<33.03)status='ESCALA · AJUSTAR EL PINO';
         else if(t>=33.03&&t<42.05)status='PINCEL · ADORNOS Y BRILLOS';
         else if(t>=48)status='MOVER · LLEGAN LOS PERSONAJES';
         studioText(desk,status,10,178.1,6.2,'#edcbaa');
-        studioText(desk,num(Math.floor(t))+' / 58 S',324,178.1,5.4,'#b99eaa','right');
-        if(t<55.25)stageCursor(desk,mx,my,click,t);
+        const marker=early?actions.filter(d=>t>=d.b).length+' / '+actions.length+' CAPAS':num(Math.floor(t))+' / 58 S';
+        studioText(desk,marker,324,178.1,5.6,'#b99eaa','right');
+        if(t<54.9){desk.globalAlpha*=1-beat(t,54.64,54.90);stageCursor(desk,mx,my,click,t);}
         desk.restore();
       }
-      const seams=[[26,8],[33,15],[42,24],[48,30],[56,39],[58,42]];
+      // Keep the already-assembled room as a static layer through the tree edit.
+      prepArt(25.99);
+      const assembledRoom=surface();
+      assembledRoom.getContext('2d').drawImage(scene,0,0);
+      const seams=[[26,8],[33,15],[42,24],[48,30],[55,39],[56,40.45],[58,42]];
+      const actorPath=[
+        [47.95,artX+176,artY+55],
+        [48.22,artX+179,artY+48], [48.97,artX+158,artY+51],
+        [49.71,artX+114,artY+55], [50.10,artX+114,artY+55],
+        [50.67,artX+255,artY+46], [51.31,artX+234,artY+46],
+        [51.88,artX+200,artY+46], [52.08,artX+200,artY+46],
+        [52.48,artX+133,artY+121], [52.95,artX+156,artY+118],
+        [53.67,artX+194,artY+115], [54.32,artX+195,artY+116],
+        [54.93,artX+225,artY+137]
+      ];
       function oldTime(t){
         for(let i=1;i<seams.length;i++){
           const [ta,a]=seams[i-1],[tb,b]=seams[i];
@@ -3522,20 +3554,20 @@ if (snap) snap("piso", buf);
         return 42;
       }
       function renderWorkshop(t){
-        const artTime=oldTime(t);
-        if(t<26.30){
-          overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
-          prepArt(Math.min(25.99,t));
-          if(t>=26){ // Tiny handoff from the last edit to the original comparison view.
-            const working=surface();working.getContext('2d').drawImage(scene,0,0);
-            paintScene(artTime);lay(working,1-beat(t,26,26.30));
-          }
-        }else paintScene(artTime);
-        if(t<57.60)editorFrame(t,artTime);
-        if(t>=55.8){
-          desk.save();desk.scale(4,4);
-          desk.globalAlpha=beat(t,55.8,57.60);desk.imageSmoothingEnabled=false;
-          desk.drawImage(scene,0,0,SW,SH);desk.restore();
+        const artTime=oldTime(t), zoom=beat(t,54.95,56.15);
+        if(t<26){
+          mouse=selected=loupe=null;
+          pen.clearRect(0,0,overlay.width,overlay.height);
+          prepArt(t);
+        }else if(t<56)paintScene(artTime);
+        else {
+          pen.clearRect(0,0,overlay.width,overlay.height);
+          renderFrameAt(t>=58?terminal:t-55);
+        }
+        if(zoom<1)editorFrame(t,artTime,zoom);
+        else {
+          desk.imageSmoothingEnabled=false;
+          desk.drawImage(scene,0,0,studio.width,studio.height);
         }
       }
 
