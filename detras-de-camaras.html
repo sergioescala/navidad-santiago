@@ -42,7 +42,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
 <div class="controls">
 <label class="sr" for="seek">Posición en la reconstrucción</label><input type="range" id="seek" min="0" max="58" step=".1" value="0"><output class="time" id="time">0:00 / 0:58</output>
 <div class="buttons">
-<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif?v=montaje58" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 58 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
+<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif?v=cursor58" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 58 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
 <label class="sr" for="speed">Velocidad de reproducción</label><select id="speed" title="Velocidad"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
 </div></div>
 </section>
@@ -3119,111 +3119,133 @@ if (snap) snap("piso", buf);
           work.set(l.x,l.y,power>.79?hex('#fff6d2'):l.color);
         }
         if(t>=22.8) drawDitheredGlow(work,56,73,40,hex('#ffb76b'),.085*progress);
-        if(t>=20.1)drawStarTopper(work,t,.85);
-        if(t>=28.9){
-          if(t>=27.86)drawChristmasTrain(work,t-27.86,1);
+        if(t>=starAt)drawStarTopper(work,t,.85);
+        if(t>=29.76){
+          if(t>=trainAt)drawChristmasTrain(work,t-trainAt,1);
           drawCandleFlame(work,t,1);
           drawTerraceLantern(work,t,1);
           drawAsadoAndHost(work,t,1,'fire');
-        }else if(t>=27.86)drawChristmasTrain(work,t-27.86,1);
+        }else if(t>=trainAt)drawChristmasTrain(work,t-trainAt,1);
         frameImage.data.set(work.data);ctx.putImageData(frameImage,0,0);
       }
 
       let mouse,selected,loupe;
       function pointer(x,y,click=false){mouse={x,y,click};}
       function editBox(x,y,w,h,label,resize=false) {selected={x,y,w,h,label,resize};}
+      // All placements below share their position and timing with the workshop pointer.
+      function treePose(t){
+        const slide=beat(t,8.37,9.94), resize=beat(t,11.28,12.43), place=beat(t,13.03,14.22);
+        return {dx:Math.round(mix(196,43,slide)-43*place),dy:Math.round(-4+4*place),scale:1.19-.19*resize};
+      }
+      function treeAnchor(t,handle){
+        const {dx,dy,scale}=treePose(t);
+        return handle?[56+dx+36*scale,121+dy-99*scale]:[56+dx+3*scale,121+dy-53*scale];
+      }
       function draftTree(t){
-        const arrive=beat(t,8.05,9.8), scale=1.19-.19*beat(t,10.1,12.0);
-        const dx=(1-arrive)*226+43*arrive-43*beat(t,11.25,13.15);
-        const dy=-4*(1-beat(t,11.7,13.26));
+        if(t<8.37)return;
+        const {dx,dy,scale}=treePose(t), corner=t>=11.13&&t<=12.53;
         lay(ribbonTree.bare,1,dx,dy,scale,56,121);
-        if(t<14.4){
-          const corner= t>=10&&t<11.3;
-          editBox(56+dx-36*scale,121+dy-99*scale,72*scale,102*scale,corner?'ESCALA '+Math.round(scale*100)+' %':'PINO · MOVER',corner);
-          pointer(corner?56+dx+36*scale:dx+58,corner?121+dy-99*scale:dy+65,true);
-        }
+        if(t<14.39)editBox(56+dx-36*scale,121+dy-99*scale,72*scale,102*scale,corner?'ESCALA '+Math.round(scale*100)+' %':'PINO · MOVER',corner);
+      }
+      const ribbonStrokes=[
+        [15.41,15.77,48,64,38,44], [15.86,16.19,43,70,52,60],
+        [16.28,16.62,37,76,68,76], [16.72,17.06,31,82,84,93]
+      ];
+      const ornamentsAt=Array.from({length:21},(_,i)=>17.32+i*.165);
+      const giftsAt=Array.from({length:6},(_,i)=>24.12+i*.27);
+      const starAt=21.02, trainAt=29.42;
+      const lightStamps=[];
+      for(let k=0;k<sceneMeta.treeLights.length;k++){
+        const ly=sceneMeta.treeLights[k].y;
+        if(k===0||ly-sceneMeta.treeLights[k-1].y>=5)lightStamps.push({k,i:lightStamps.length});
+      }
+      lightStamps.forEach((s,i)=>{
+        s.at=21.52+i*2.01/Math.max(1,lightStamps.length-1);
+        s.end=lightStamps[i+1]?.k??sceneMeta.treeLights.length;
+        s.xy=[sceneMeta.treeLights[s.k].x,sceneMeta.treeLights[s.k].y];
+      });
+      const propGestures=[
+        [25.93,26.36,table,148,107,24,8], [26.55,26.97,chair,115,91,28,9],
+        [27.14,27.64,grill,231,82,18,7], [27.81,28.30,petBed,211,132,27,6],
+        [28.47,29.04,porchGarland,167,18,23,11]
+      ];
+      function propOffset(t,seg){
+        const q=beat(t,seg[0],seg[1]);
+        return [Math.round(seg[5]*(1-q)),Math.round(-seg[6]*(1-q))];
+      }
+      const woman=[30.27,32.22], host=[32.74,34.64], pup=[35.24,37.24], rest=[37.24,38.38];
+      function womanOffset(t){
+        const q=beat(t,...woman);
+        return [Math.round(62*(1-q)),Math.round((1-q)*-6+Math.sin(t*22)*(1-q)*1.1)];
+      }
+      function hostOffset(t){
+        const q=beat(t,...host);
+        return [Math.round(48*(1-q)),Math.round(Math.sin(t*21)*1.35*(1-q))];
+      }
+      function dogOffset(t){
+        const q=beat(t,...pup), s=beat(t,...rest);
+        return [Math.round(mix(-66,-4,q)+4*s),Math.round(mix(5,-3,q)+3*s-Math.abs(Math.sin(t*18))*2*(1-s))];
       }
       function paintScene(t) {
         mouse=selected=loupe=null;
         pen.clearRect(0,0,overlay.width,overlay.height);
         if(t>=42){renderFrameAt(terminal);return;}
-        // Use the finished assembly as the starting point, so the city never
-        // changes between the drag/drop and the tree chapters.
         lay(assembledRoom);
-        if(t>=8&&t<15)draftTree(t);
-        if(t>=15) {
-          let treeStage=t<16.1?'bare':'ribbon';
-          const index=clamp(Math.floor((t-16.3)/.144),-1,20);
-          if(index>=0)treeStage='orn'+index;
-          const giftIdx=clamp(Math.floor((t-24.15)/.43),-1,5);
-          if(giftIdx>=0)treeStage='gift'+giftIdx;
-          if(t>=27.12)lay(trainTrack,beat(t,27.12,27.58));
+        if(t<15)draftTree(t);
+        else {
+          const index=ornamentsAt.findLastIndex(at=>at<=t), gifts=giftsAt.findLastIndex(at=>at<=t);
+          const treeStage=gifts>=0?'gift'+gifts:index>=0?'orn'+index:t>=17.06?'ribbon':'bare';
+          if(t>=trainAt-.27)lay(trainTrack,beat(t,trainAt-.27,trainAt));
           lay(ribbonTree[treeStage]);
-          if(t>=15.1&&t<16.1){
-            // Show the ribbon being laid before committing the layer.
-            const q=beat(t,15.1,16.1);
-            ctx.save();ctx.beginPath();ctx.rect(18,0,Math.round(69*q),116);ctx.clip();lay(ribbonTree.ribbon);ctx.restore();
-            pointer(18+69*q,41+19*q,true);
+          if(t<17.06){
+            for(const [a,b,x0,x1,y0,y1] of ribbonStrokes){
+              const q=beat(t,a,b);if(q<=0)continue;
+              ctx.save();ctx.beginPath();ctx.rect(x0,y0-2,1+Math.floor((x1-x0)*q),y1-y0+9);ctx.clip();
+              lay(ribbonTree.ribbon);ctx.restore();
+            }
           }
-          if(index>=0&&t<19.4){
-            const [x,y]=points['orn'+index], soft=(t-16.3)/.144-index;
-            pointer(x-2*soft,y+3*(1-soft),soft<.62);
-            loupe={x,y};
-          }
-          if(t>=19.45&&t<20.1)pointer(mix(99,56,beat(t,19.45,20.1)),mix(40,21,beat(t,19.45,20.1)),true);
-          if(t>=20.9&&t<23.28){
-            const i=clamp(Math.floor(beat(t,20.95,22.96)*45),0,44), l=sceneMeta.treeLights[i];
-            pointer(l.x+1,l.y+1,t>21.13);
-          }
-          if(giftIdx>=0&&t<26.72){const [x,y]=points['gift'+giftIdx];pointer(x,y,true);}
+          if(index>=0&&t<=20.80){const [x,y]=points['orn'+index];loupe={x,y};}
         }
-        for(const [from,to,s,x,y] of baseOps){
-          const k=beat(t,from,to); if(k>0)lay(s,k,Math.round((x>170?36:24)*(1-k)),Math.round(-10*(1-k)));
-          if(t>from&&t<to&&t>26.15)pointer(x+Math.round(36*(1-k)),y-2,true);
+        for(const seg of propGestures){
+          if(t<seg[0])continue;
+          const [dx,dy]=propOffset(t,seg);
+          lay(seg[2],1,dx,dy);
+          if(t<seg[1]){
+            const x=seg[3]+dx,y=seg[4]+dy;
+            editBox(x-11,y-7,22,14,'MOVER');
+          }
         }
-        if(t>=20.1)paintGlow(t,beat(t,20.95,23.03));
-
-        if(t>=30){
-          const a=beat(t,30.18,32.19);
-          if(a>0){
-            const x=Math.round(mix(65,0,a)), y=Math.round((1-a)*-7+Math.sin(t*22)*(1-a)*1.1);
-            actor(b=>drawSeatedWoman(b,t),x,y);
-            if(a<.96)pointer(114+x,55+y,true);
-          }
-          const q=beat(t,32.60,34.72);
-          if(q>0){
-            const x=Math.round(mix(68,0,q)), y=Math.round(Math.sin(t*21)*1.45*(1-q));
-            actor(b=>drawAsadoAndHost(b,t,1,'host'),x,y);
-            if(q<.93)pointer(200+x,46+y,true);
-          }
-          const d=beat(t,35.12,37.3), settle=beat(t,37.3,38.45);
-          if(t>=35.12){
-            if(settle<.99){
-              const feet=Math.sin(t*18), x=Math.round(mix(-66,-4,d)+4*settle), y=Math.round(mix(5,-3,d)+3*settle-Math.abs(feet)*2*(1-settle));
-              actor(b=>{
-                drawCozyDog(b,t,true);
-                if(settle<.76){
-                  for(const [i,fx] of [203,208,217,222].entries()){
-                    const step=Math.round(feet*(i%2?1:-1));
-                    b.line(fx,126,fx+step,131+Math.abs(step),DOG_PAL[i%2?'3':'5']);
-                    b.set(fx+step+1,131+Math.abs(step),DOG_PAL['5']);
-                  }
+        if(t>=starAt){
+          const end=lightStamps.findLast(s=>t>=s.at)?.end??0;
+          paintGlow(t,end/sceneMeta.treeLights.length+1e-6);
+        }
+        if(t>=woman[0])actor(b=>drawSeatedWoman(b,t),...womanOffset(t));
+        if(t>=host[0])actor(b=>drawAsadoAndHost(b,t,1,'host'),...hostOffset(t));
+        if(t>=pup[0]){
+          const settle=beat(t,...rest);
+          if(settle<.99){
+            actor(b=>{
+              drawCozyDog(b,t,true);
+              if(settle<.76){
+                const feet=Math.sin(t*18);
+                for(const [i,fx] of [203,208,217,222].entries()){
+                  const step=Math.round(feet*(i%2?1:-1));
+                  b.line(fx,126,fx+step,131+Math.abs(step),DOG_PAL[i%2?'3':'5']);
+                  b.set(fx+step+1,131+Math.abs(step),DOG_PAL['5']);
                 }
-              },x,y);
-              if(t<37.05)pointer(198+x,116+y);
-            }else actor(b=>drawCozyDog(b,t));
-          }
+              }
+            },...dogOffset(t));
+          }else actor(b=>drawCozyDog(b,t));
         }
         if(t>=39){
           const k=beat(t,39,40.45);
           if(k>0){
-            // The handoff lands on the same renderer, not a look-alike screenshot.
             const c=blendLayer.getContext('2d');c.drawImage(scene,0,0);
             renderFrameAt(Math.max(0,t-39));
             lay(blendLayer,1-k);
           }
         }
-        drawGuides(t, true);
+        drawGuides(t,true);
       }
       const blendLayer=surface();
       function drawGuides(t, noCursor = false) {
@@ -3344,7 +3366,11 @@ if (snap) snap("piso", buf);
         {a:22.98,b:24.26,id:'citofono'}, {a:24.57,b:25.82,id:'alfombra'}
       ];
       function pickupScale(box){return Math.min(1,39/box[2],15/box[3]);}
-      const center=id=>{const [x,y,w,h]=rects[id];return [artX+x+w/2,artY+y+h/2];};
+      const grip = {
+        piso:[127,123], muro:[46,56], ventanal:[95,52], cielo:[174,45], cordillera:[156,58],
+        edificios:[143,79], torre:[172,61], terraza:[172,75], cuadro:[16,43], citofono:[84,54], alfombra:[56,125]
+      };
+      const center=id=>[artX+grip[id][0],artY+grip[id][1]];
       const buttonsY={mover:37,modelo:56,escala:75,copiar:94,pegar:113};
       const keyframes=[
         [0,45,23], [.52,21,37],[.73,21,37],
@@ -3355,7 +3381,7 @@ if (snap) snap("piso", buf);
         [17.92,artX+153,artY+78],[18.05,artX+153,artY+78],
         [18.42,artX+173,artY+63],[18.53,artX+173,artY+63],
         [18.97,artX+218,artY+77],[19.07,artX+218,artY+77],
-        [19.35,21,37],
+
         ...actions.filter(d=>d.a>=14).flatMap(d=>[[d.a,trayX,trayY],[d.b,...center(d.id)]])
       ];
       const kindList=[['mover','Mover'],['modelo','Pincel'],['escala','Escala'],['copiar','Copiar'],['pegar','Pegar']];
@@ -3410,17 +3436,17 @@ if (snap) snap("piso", buf);
       function stageCursor(g,x,y,down,t){
         if(x<1||x>SW-3||y<3||y>SH-3)return;
         g.save();g.translate(x,y);
-        if(down){g.strokeStyle='#ffd483dd';g.lineWidth=.58;g.beginPath();g.arc(0,0,2.5+.6*(1+Math.cos(t*14)),0,Math.PI*2);g.stroke();}
+        if(down){g.strokeStyle='#ffd483d0';g.lineWidth=.6;g.beginPath();g.arc(0,0,2.7,0,Math.PI*2);g.stroke();}
         g.beginPath();g.moveTo(0,0);g.lineTo(0,7.9);g.lineTo(2.1,6);g.lineTo(3.5,8.5);g.lineTo(4.9,7.6);g.lineTo(3.5,5.4);g.lineTo(6.4,5.15);g.closePath();
         g.lineWidth=1.22;g.strokeStyle='#17121b';g.lineJoin='round';g.stroke();
         g.fillStyle=down?'#ffde94':'#fff6e4';g.fill();g.restore();
       }
       function drawPiece(g,id,x,y,k,outline){
-        const [sx,sy,w,h]=rects[id];
-        const ww=w*k,hh=h*k;
+        const [sx,sy,w,h]=rects[id], [gx,gy]=grip[id];
+        const ww=w*k,hh=h*k, left=x-(gx-sx)*k, top=y-(gy-sy)*k;
         g.imageSmoothingEnabled=false;
-        g.drawImage(pieces[id],sx,sy,w,h,Math.round(x-ww/2),Math.round(y-hh/2),ww,hh);
-        if(outline){g.strokeStyle='#ffe2a0';g.lineWidth=.47;g.setLineDash([1.8,1.25]);g.strokeRect(x-ww/2-.4,y-hh/2-.4,ww+.8,hh+.8);g.setLineDash([]);}
+        g.drawImage(pieces[id],sx,sy,w,h,Math.round(left),Math.round(top),ww,hh);
+        if(outline){g.strokeStyle='#ffe2a0';g.lineWidth=.47;g.setLineDash([1.8,1.25]);g.strokeRect(left-.4,top-.4,ww+.8,hh+.8);g.setLineDash([]);}
       }
       function placedMark(g,id,t){
         const [x,y,w,h]=rects[id], a=1-beat(t,dropIndex[id],dropIndex[id]+.34);
@@ -3429,27 +3455,13 @@ if (snap) snap("piso", buf);
         const cx=clamp(artX+x+w*.5+5,artX+5,SW-14), cy=clamp(artY+y+h*.5-3,artY+4,163);
         g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+2,cy+2);g.lineTo(cx+5,cy-2);g.stroke();g.restore();
       }
-      const laterPaths=[
-        [25.82,...center('alfombra')],[26.18,21,37],[26.42,21,37],[27.72,224,87],
-        [28.01,21,75],[28.30,21,75],[29.24,artX+133,artY+24],[30.09,artX+103,artY+23],
-        [31.44,artX+57,artY+63],[31.72,artX+57,artY+63],
-        [33.03,21,56],[33.32,21,56],[34.03,artX+20,artY+42],
-        [34.3,artX+54,artY+34],
-        ...Array.from({length:21},(_,i)=>[34.31+i*.144, artX+points['orn'+i][0],artY+points['orn'+i][1]]),
-        [37.85,artX+100,artY+41],[38.10,artX+56,artY+21],[38.4,artX+56,artY+21],
-        [39.05,artX+56,artY+26],[40.95,artX+75,artY+104],
-        [42.05,21,37],[42.31,21,37],[43.1,artX+145,artY+108],
-        [44.40,artX+215,artY+133],[45.17,artX+170,artY+20],[46.3,artX+51,artY+125],
-        [47.95,artX+176,artY+55],[50.35,artX+225,artY+48],[52.55,artX+154,artY+115],
-        [54.32,artX+200,artY+116],[55,33,15]
-      ];
       function editorFrame(t,sceneTime,zoom){
         const early=t<26, active=early?actionAt(t):null, pending=early?nextPiece(t):null;
         const afterDrop=early&&actions.find(q=>t>=q.b&&t<q.b+.34);
-        const mode=t<.52?'':t<15.28?'mover':t<16.25?'copiar':t<19.35?'pegar':t<28.01?'mover':t<33.03?'escala':t<42.05?'modelo':'mover';
-        let [mx,my]=early?locate(t):locate(t,laterPaths);
-        if(t>=48){[mx,my]=locate(t,actorPath);}
-        const click=active||[.52,15.28,16.25,17.18,17.92,18.42,18.97,19.35,26.18,28.01,33.03,42.05].some(a=>t>=a&&t<a+.19);
+        const point=early?null:tapeAt(sceneTime);
+        const mode=early?(t<.52?'':t<15.28?'mover':t<16.25?'copiar':t<19.55?'pegar':'mover'):point.mode;
+        const [mx,my]=early?locate(t):point.xy;
+        const click=early?(active||[.52,15.28,16.25,17.18,17.92,18.42,18.97].some(a=>t>=a&&t<a+.10)):point.down;
         desk.save();desk.scale(4,4);
         desk.fillStyle='#120f18';desk.fillRect(0,0,SW,SH);
         desk.fillStyle='#231b27';desk.fillRect(0,0,SW,15);
@@ -3522,8 +3534,9 @@ if (snap) snap("piso", buf);
         if(t>=14.10&&t<15.28)status='SELECCIONA UNA MUESTRA DE LUCES';
         else if(t>=15.28&&t<16.25)status='COPIAR · MUESTRA DE VENTANAS';
         else if(t>=16.25&&t<19.35)status='PEGAR · LUCES DE LA CIUDAD  '+pasteAmount(t)+'/4';
-        else if(t>=28.01&&t<33.03)status='ESCALA · AJUSTAR EL PINO';
-        else if(t>=33.03&&t<42.05)status='PINCEL · ADORNOS Y BRILLOS';
+        else if(t>=26&&t<33&&mode==='escala')status='ESCALA · AJUSTAR EL PINO';
+        else if(t>=26&&t<33&&mode==='mover')status='MOVER · UBICAR EL PINO';
+        else if(t>=33&&t<42&&mode==='modelo')status='PINCEL · ADORNOS Y BRILLOS';
         else if(t>=48)status='MOVER · LLEGAN LOS PERSONAJES';
         studioText(desk,status,10,178.1,6.2,'#edcbaa');
         const marker=early?actions.filter(d=>t>=d.b).length+' / '+actions.length+' CAPAS':num(Math.floor(t))+' / 58 S';
@@ -3536,16 +3549,6 @@ if (snap) snap("piso", buf);
       const assembledRoom=surface();
       assembledRoom.getContext('2d').drawImage(scene,0,0);
       const seams=[[26,8],[33,15],[42,24],[48,30],[55,39],[56,40.45],[58,42]];
-      const actorPath=[
-        [47.95,artX+176,artY+55],
-        [48.22,artX+179,artY+48], [48.97,artX+158,artY+51],
-        [49.71,artX+114,artY+55], [50.10,artX+114,artY+55],
-        [50.67,artX+255,artY+46], [51.31,artX+234,artY+46],
-        [51.88,artX+200,artY+46], [52.08,artX+200,artY+46],
-        [52.48,artX+133,artY+121], [52.95,artX+156,artY+118],
-        [53.67,artX+194,artY+115], [54.32,artX+195,artY+116],
-        [54.93,artX+225,artY+137]
-      ];
       function oldTime(t){
         for(let i=1;i<seams.length;i++){
           const [ta,a]=seams[i-1],[tb,b]=seams[i];
@@ -3569,6 +3572,62 @@ if (snap) snap("piso", buf);
           desk.imageSmoothingEnabled=false;
           desk.drawImage(scene,0,0,studio.width,studio.height);
         }
+      }
+
+      // Each gesture is a position function shared with a renderer, never a separate cursor path.
+      // Between gestures, the released pointer travels from the previous anchor to the next.
+      const xyArt=([x,y])=>[artX+x,artY+y];
+      const tape=[];
+      let activeMode='mover';
+      function cue(a,b,point,down=true,mode=activeMode){tape.push({a,b,point,down,mode});}
+      function tap(a,point,mode=activeMode,b=.081){cue(a,a+b,()=>point,true,mode);}
+      cue(8,8.07,()=>center('alfombra'),false);
+      cue(8.37,9.94,t=>xyArt(treeAnchor(t,false)));
+      activeMode='escala';tap(10.57,[21,75],activeMode,.14);
+      cue(11.28,12.43,t=>xyArt(treeAnchor(t,true)));
+      activeMode='mover';tap(12.74,xyArt(treeAnchor(12.74,false)),activeMode,.10);
+      cue(13.03,14.22,t=>xyArt(treeAnchor(t,false)));
+      activeMode='modelo';tap(15.07,[21,56],activeMode,.13);
+      for(const [a,b,x0,x1,y0,y1] of ribbonStrokes){
+        cue(a,b,t=>{
+          const q=beat(t,a,b);
+          return xyArt([mix(x0,x1,q),mix(y0,y1,q)+Math.sin(q*Math.PI)*5]);
+        });
+      }
+      ornamentsAt.forEach((at,i)=>tap(at,xyArt(points['orn'+i]),activeMode,.066));
+      tap(starAt,xyArt([56,21]),activeMode,.14);
+      for(const stamp of lightStamps)tap(stamp.at,xyArt(stamp.xy),activeMode,.082);
+      activeMode='mover';tap(23.86,[21,37],activeMode,.13);
+      giftsAt.forEach((at,i)=>tap(at,xyArt(points['gift'+i]),activeMode,.103));
+      for(const seg of propGestures){
+        cue(seg[0],seg[1],t=>{
+          const [x,y]=propOffset(t,seg);
+          return xyArt([seg[3]+x,seg[4]+y]);
+        });
+      }
+      tap(trainAt,xyArt([55,130]),activeMode,.12);
+      function bind(a,b,offset,anchor){
+        cue(a,b,t=>{
+          const [x,y]=offset(t);
+          return xyArt([anchor[0]+x,anchor[1]+y]);
+        });
+      }
+      bind(...woman,womanOffset,[115,60]);
+      bind(...host,hostOffset,[200,55]);
+      // The dog is placed at the entrance and walks on its own after release.
+      bind(pup[0],pup[0]+.17,dogOffset,[202,120]);
+      cue(38.20,38.75,()=>xyArt([204,122]),false);
+      function tapeAt(t){
+        for(let i=0;i<tape.length;i++){
+          const next=tape[i];
+          if(t<next.a){
+            const prev=tape[i-1]??next, a=prev.point(prev.b), b=next.point(next.a);
+            const q=prev===next?0:beat(t,prev.b,next.a);
+            return {xy:[mix(a[0],b[0],q),mix(a[1],b[1],q)],down:false,mode:prev.mode};
+          }
+          if(t<=next.b)return {xy:next.point(t),down:next.down,mode:next.mode};
+        }
+        const last=tape.at(-1);return {xy:last.point(last.b),down:false,mode:last.mode};
       }
 
       jump(0);
