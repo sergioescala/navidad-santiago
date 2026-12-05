@@ -14,7 +14,7 @@ nav{display:flex;gap:12px;justify-content:space-between;align-items:center;paddi
 .studio{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:#17151c;box-shadow:0 17px 60px #0008}
 .stagebar,.caption,.controls{padding:10px clamp(10px,2.1vw,19px)}.stagebar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#211921;min-height:37px;font:600 clamp(.63rem,1.55vw,.78rem) var(--mono);letter-spacing:.055em;color:#f0cfa9}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--gold);box-shadow:0 0 9px #ffd48390}.stage{position:relative;aspect-ratio:16/9;background:#171824}
-.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.stage #guides{pointer-events:none;image-rendering:auto}
+.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.stage canvas[hidden]{display:none}.stage #studio-view{image-rendering:auto}
 .stage:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .caption{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:5px 12px;background:#211921;align-items:baseline;min-height:74px;border-top:1px solid var(--border)}
 .caption h2{margin:0;font-size:clamp(.96rem,2.6vw,1.25rem)}.caption p{grid-column:1/-1;color:var(--muted);margin:0;font-size:.84rem;min-height:2.4em}
@@ -37,12 +37,12 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
 <p class="dek">Una reconstrucción animada: del lienzo vacío a una Navidad de verano en Santiago.</p>
 <section class="studio" aria-label="Reproductor de la reconstrucción">
 <div class="stagebar"><span><i class="dot" aria-hidden="true"></i><span id="modeLabel">MESA DE TRABAJO</span></span><span id="toolLabel">PLANO · 256 × 144 PX</span></div>
-<div class="stage"><canvas id="scene" width="256" height="144" role="img" aria-label="Animación del montaje de la escena navideña en pixel art."></canvas><canvas id="guides" width="1024" height="576" aria-hidden="true"></canvas></div>
+<div class="stage"><canvas id="studio-view" width="1344" height="756" role="img" aria-label="Reconstrucción animada en un editor de pixel art simulado."></canvas><canvas id="scene" width="256" height="144" hidden aria-hidden="true"></canvas><canvas id="guides" width="1024" height="576" hidden aria-hidden="true"></canvas></div>
 <div class="caption"><h2 id="chapterTitle">Un lienzo vacío</h2><span class="stagecounter" id="chapterCount">01 / 06</span><p id="narration">Primero, las proporciones del living.</p></div>
 <div class="controls">
-<label class="sr" for="seek">Posición en la reconstrucción</label><input type="range" id="seek" min="0" max="42" step=".1" value="0"><output class="time" id="time">0:00 / 0:42</output>
+<label class="sr" for="seek">Posición en la reconstrucción</label><input type="range" id="seek" min="0" max="58" step=".1" value="0"><output class="time" id="time">0:00 / 0:58</output>
 <div class="buttons">
-<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 42 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
+<button id="play" class="primary" type="button">Pausar</button><button id="replay" type="button">↺ Reiniciar</button><button id="result" type="button">Ver final</button><a id="export-gif" class="download" href="./navidad-santiago-detras-de-camaras.gif?v=editor58" download="navidad-santiago-detras-de-camaras.gif" title="Descarga la reconstrucción completa, de 58 segundos"><span aria-hidden="true">↓</span> Exportar GIF</a>
 <label class="sr" for="speed">Velocidad de reproducción</label><select id="speed" title="Velocidad"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
 </div></div>
 </section>
@@ -384,7 +384,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       }
 
       // Clean, Train-Free Santiago Skyline with Ultra-Sleek Centered Costanera Center (cx = 172)
-      function drawSantiagoSkyline(buf, pal, isNight, collectMeta) {
+      function drawSantiagoSkyline(buf, pal, isNight, collectMeta, snaps, lightNote) {
         const rand = mulberry32(20261224);
 
         const buildings = [
@@ -409,7 +409,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
               const r = rand();
               if (r < (isNight ? 0.58 : 0.44)) {
                 const wc = rand() < 0.68 ? hex('#f5c97a') : hex('#ffdca8');
-                buf.set(wx, wy, wc);
+                if (lightNote) lightNote(wx, wy, wc); else buf.set(wx, wy, wc);
                 if (collectMeta && rand() < 0.72) {
                   sceneMeta.cityLights.push({
                     x: wx, y: wy, phase: rand() * 6.28,
@@ -431,6 +431,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           }
         }
 
+        if (snaps) snaps('edificios',buf);
         // --- Ultra-Sleek Gran Torre Santiago (Costanera Center) at cx = 172, y = 40..88 ---
         const ccx = 172;
         for (let y = 42; y <= 88; y++) {
@@ -464,6 +465,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
                 }
               }
             }
+            if (lightNote && (c[0]>180 || (c[0]>130 && c[2]>215))) {lightNote(x,y,c);c=pal.cityGlass;}
             buf.set(x, y, c);
           }
         }
@@ -473,6 +475,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         buf.vline(ccx, 40, 42, pal.cityGlassRim);
         buf.set(ccx, 39, pal.cityBase);
 
+        if (snaps) snaps('torre',buf);
         // Warm Providencia/Las Condes neighborhood rooftops & summer trees below skyline
         for (let x = 96; x < 248; x++) {
           const treeH = Math.floor((Math.sin(x * 0.23) + 1) * 2.2 + (x % 7 === 0 ? 2 : 0));
@@ -486,7 +489,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           const lx = 99 + Math.floor(rand() * 144);
           const ly = 83 + Math.floor(rand() * 12);
           const lc = rand() < 0.65 ? hex('#f2a857') : hex('#ffe2a3');
-          buf.set(lx, ly, lc);
+          if (lightNote) lightNote(lx,ly,lc); else buf.set(lx, ly, lc);
           if (collectMeta && rand() < 0.45) {
             sceneMeta.cityLights.push({
               x: lx, y: ly, phase: rand() * 6.28,
@@ -575,7 +578,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         drawBell(x + 10, y + 9);
       }
 
-      function drawArchitecture(buf, pal, isNight, setup = false) {
+      function drawArchitecture(buf, pal, isNight, setup = false, snap) {
         // 1. Terrace terracotta floor
         for (let y = 96; y <= 110; y++) {
           for (let x = 96; x < 252; x++) {
@@ -599,6 +602,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           }
         }
 
+        if (snap) snap("terraza", buf);
         // 2b. Terrace Bistro Chair (scaled for seated adult, seat y = 91..93, feet y = 105) & Brass Floor Lantern beside her (x = 137..142)
         if (!setup) {
         const chWoodHi = hex('#a66c44'), chWoodMid = hex('#78482c'), chWoodDark = hex('#452719');
@@ -667,8 +671,10 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         buf.hline(0, 95, 104, pal.frameLit);
         buf.hline(0, 95, 108, pal.frameDark);
 
-        drawCopihuePainting(buf, pal);
+if (snap) snap("muro", buf);
+                drawCopihuePainting(buf, pal);
 
+        if (snap) snap("cuadro", buf);
         // Classic Chilean Apartment Wall Citófono (x = 81..88, y = 47..63) to the right of the Christmas tree
         const cx0 = 81, cy0 = 47;
         const citShadow = hex('#1a1016');
@@ -704,6 +710,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         buf.set(cx0 + 5, cy0 + 14, citDark);
         buf.set(cx0 + 5, cy0 + 13, hex('#362c2b'));
 
+        if (snap) snap("citofono", buf);
         // 4. Open Balcony Glass Door Frame & Bronze Curtain Rod
         buf.rect(93, 8, 5, 103, pal.frameDark);
         buf.vline(94, 8, 110, pal.frameMid);
@@ -722,6 +729,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
         buf.rect(94, 108, 162, 4, pal.frameDark);
         buf.hline(94, 255, 109, pal.frameLit);
 
+        if (snap) snap("ventanal", buf);
         // 5. Smooth, Warm Long-Plank Indoor Hardwood Floor + subtle doorway sky reflection sheen
         const skyReflCol = isNight ? hex('#4e6a9e') : hex('#b07d8e');
         for (let y = 109; y < H; y++) {
@@ -753,7 +761,8 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           }
         }
 
-        if (!setup) drawWorkshopRug(buf);
+if (snap) snap("piso", buf);
+                if (!setup) drawWorkshopRug(buf);
       }
       function drawWorkshopRug(buf) {
         // Woven living room rug under tree
@@ -3018,16 +3027,16 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
 
       // Workshop edition: staged derivatives of the original canvas, not a recording.
       const scene = canvas, overlay = document.getElementById('guides'), pen = overlay.getContext('2d');
-      const P = PALETTES.atardecer, T = 42;
+      const P = PALETTES.atardecer, T = 58;
       const scratch = new PixelBuffer(W,H), work = new PixelBuffer(W,H);
       const blank = new PixelBuffer(W,H);
       const chapterSpec = [
-        {at:0,  name:'El plano', title:'Un lienzo vacío', line:'Primero, las proporciones: piso abajo, living a la izquierda y una ventana bien grande.'},
-        {at:4,  name:'La vista', title:'Santiago por la ventana', line:'Entran el cielo, la cordillera y, al final, las primeras luces de la ciudad.'},
-        {at:8,  name:'El árbol', title:'El árbol no cabía', line:'La primera posición tapa parte de la vista. Mejor achicarlo y correrlo unos píxeles.'},
-        {at:15, name:'Los adornos', title:'Una rama a la vez', line:'Primero la cinta, después las esferas y la estrella. Las luces se prueban al final.'},
-        {at:24, name:'La casa', title:'Ahora parece una casa', line:'Regalos, mesa, guirnalda, parrilla y el tren que da la vuelta al árbol.'},
-        {at:30, name:'El elenco', title:'Llegan los últimos invitados', line:'La mujer va a la silla, el hombre a la parrilla, y el perrito encuentra su propio lugar.'},
+        {at:0,  name:'El lienzo', title:'Una escena desde cero', line:'El cursor elige Mover y arrastra al lienzo el piso, el muro y el ventanal.'},
+        {at:7,  name:'Santiago', title:'Santiago detrás del vidrio', line:'Cielo y cordillera al fondo; los edificios y la torre entran como capas.'},
+        {at:26, name:'El árbol', title:'El árbol queda grande', line:'El cursor toma una esquina para achicar el pino y despejar la vista.'},
+        {at:33, name:'Los adornos', title:'Una rama a la vez', line:'El pincel coloca las esferas, la estrella y las luces del árbol.'},
+        {at:42, name:'La casa', title:'Ahora parece una casa', line:'Regalos, mesa, guirnalda, parrilla y el tren que da la vuelta al árbol.'},
+        {at:48, name:'El elenco', title:'Llegan los últimos invitados', line:'La mujer va a la silla, el hombre a la parrilla y el perrito encuentra su lugar.'},
       ];
       const $ = id => document.getElementById(id);
       const seek=$('seek'), speed=$('speed'), play=$('play');
@@ -3035,7 +3044,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       const beat=(t,a,b)=>smooth((t-a)/(b-a));
       const mix=(a,b,k)=>a+(b-a)*k;
       const num=n=>String(n).padStart(2,'0');
-      const timecode=t=>'0:'+num(Math.floor(t));
+      const timecode=t=>Math.floor(t/60)+':'+num(Math.floor(t%60));
       const surface=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
       function cached(buf) {
         const s=surface(), c=s.getContext('2d');
@@ -3123,37 +3132,6 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       let mouse,selected,loupe;
       function pointer(x,y,click=false){mouse={x,y,click};}
       function editBox(x,y,w,h,label,resize=false) {selected={x,y,w,h,label,resize};}
-      // A single deliberate gesture: trace the floor and the window frame.
-      // Ease to a stop at each drafting corner; do not jump between visual layers.
-      const openingGesture = [
-        [0, -6, 110], [.60, 12, 110], [.84, 12, 110], [2.08, 245, 110],
-        [2.81, 245, 13], [4.00, 98, 13], [4.22, 98, 22],
-        [5.20, 240, 31], [6.33, 125, 48], [7.72, 244, 64]
-      ];
-      function traceOpening(t) {
-        for(let i=1;i<openingGesture.length;i++){
-          const [a,x0,y0]=openingGesture[i-1], [b,x1,y1]=openingGesture[i];
-          if(t>b) continue;
-          const q=beat(t,a,b);
-          pointer(mix(x0,x1,q),mix(y0,y1,q),t>=.62&&t<.84);
-          return;
-        }
-      }
-      function drawDraft(t){
-        const q=beat(t,.84,2.08), r=beat(t,2.08,3.94);
-        lay(structure,q);
-        if(r>0)lay(emptyVista,r);
-        const floor=12+233*q, vertical=mix(110,13,beat(t,2.08,2.81));
-        const top=mix(245,98,beat(t,2.81,4));
-        pen.save();pen.scale(4,4);pen.strokeStyle='#ffe1a0';pen.lineWidth=.45;
-        pen.globalAlpha=(1-beat(t,3.70,4))*.82;
-        pen.setLineDash([2.3,1.2]);pen.beginPath();
-        pen.moveTo(12,110);pen.lineTo(floor,110);
-        if(t>=2.08)pen.lineTo(245,vertical);
-        if(t>=2.81)pen.lineTo(top,13);
-        pen.stroke();pen.restore();
-        traceOpening(t);
-      }
       function draftTree(t){
         const arrive=beat(t,8.05,9.8), scale=1.19-.19*beat(t,10.1,12.0);
         const dx=(1-arrive)*226+43*arrive-43*beat(t,11.25,13.15);
@@ -3165,18 +3143,16 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           pointer(corner?56+dx+36*scale:dx+58,corner?121+dy-99*scale:dy+65,true);
         }
       }
-      function paint(t) {
+      function paintScene(t) {
         mouse=selected=loupe=null;
         pen.clearRect(0,0,overlay.width,overlay.height);
-        if(t>=T){renderFrameAt(terminal);return;}
+        if(t>=42){renderFrameAt(terminal);return;}
         // Also draws behind the final dissolve, so seeking is always deterministic.
         lay(grid);
-        if(t<4){drawDraft(t);drawGuides(t);return;}
         lay(emptyVista);
         wipe(vista0,beat(t,4.02,5.15),92,0,164,H);
         wipe(vista1,beat(t,5.2,6.3),92,0,164,H);
         wipe(vista2,beat(t,6.35,7.75),92,0,164,H);
-        if(t<7.95)traceOpening(t);
         lay(rug,beat(t,7.18,8.20),Math.round(-30*(1-beat(t,7.18,8.20))),0);
         if(t>=8&&t<15)draftTree(t);
         if(t>=15) {
@@ -3251,10 +3227,10 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
             lay(blendLayer,1-k);
           }
         }
-        drawGuides(t);
+        drawGuides(t, true);
       }
       const blendLayer=surface();
-      function drawGuides(t) {
+      function drawGuides(t, noCursor = false) {
         if(t>=40.45)return;
         pen.save();pen.scale(4,4);
         pen.globalAlpha=1-beat(t,38.5,40.45);
@@ -3286,7 +3262,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
             pen.fillStyle='#ffe1a0';pen.fillText(label,x+2,ty+4.45);
           }
         }
-        if(mouse&&mouse.x>1&&mouse.x<W-3){
+        if(!noCursor&&mouse&&mouse.x>1&&mouse.x<W-3){
           const {x,y,click}=mouse;
           if(click){
             pen.strokeStyle='#fbd67da0';pen.lineWidth=.55;pen.beginPath();
@@ -3301,25 +3277,24 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
       function update(t){
         let idx=0;
         for(let i=1;i<chapterSpec.length;i++)if(t>=chapterSpec[i].at)idx=i;
-        const spec=chapterSpec[idx], title=t>=39?'La escena toma vida':spec.title;
-        let line=t>=39?'Se va el cursor. El tren, las luces y el living original siguen vivos.':spec.line;
-        if(t>=10&&t<12.4)line='Reduce la escala. Que el pino llene el living, no la ventana.';
-        if(t>=12.4&&t<15)line='Un poco a la izquierda. Ahora sí: queda espacio para mirar Santiago.';
-        if(t>=16.3&&t<19.4)line='Un acercamiento para ver las esferas entrar una a una.';
-        if(t>=20.95&&t<24)line='La prueba de luz baja desde la punta hasta las ramas de abajo.';
-        if(t>=35&&t<39)line='El perrito toma un atajo por el living, mueve la cola y se instala.';
+        const spec=chapterSpec[idx], title=t>=55?'La escena toma vida':spec.title;
+        let line=t>=55?'Se cierra el editor. El tren, las luces y el living original siguen en movimiento.':spec.line;
+        if(t>=13.8&&t<19.5)line='Toma una muestra de ventanas encendidas y la pega por grupos en la ciudad.';
+        if(t>=19.5&&t<26)line='Coloca la terraza, el cuadro de copihue, el citófono y la alfombra.';
+        if(t>=34.3&&t<37.5)line='Un acercamiento revela las esferas, una por una.';
+        if(t>=52&&t<55)line='El perrito toma un atajo por el living, mueve la cola y se instala.';
         if(idx!==chapter){chapter=idx;$('chapterCount').textContent=num(idx+1)+' / 06';buttons.forEach((b,i)=>{if(i===idx)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});}
         if($('chapterTitle').textContent!==title)$('chapterTitle').textContent=title;
         if(line!==caption){$('narration').textContent=line;caption=line;}
-        const mode=t>=39?'ESCENA TERMINADA':'MESA DE TRABAJO';
+        const mode=t>=55?'ESCENA TERMINADA':'EDITOR SIMULADO';
         if($('modeLabel').textContent!==mode)$('modeLabel').textContent=mode;
-        const nextTool=t>=39?'VISTA FINAL · ATARDECER':t<4?'PLANO · 256 × 144 PX':t<8?'CAPAS · CIELO Y CIUDAD':t<15?'TRANSFORMAR · PINO':t<24?'DETALLES · PINCEL Y LUCES':t<30?'CAPAS · UTILERÍA':'ANIMAR · PERSONAJES';
+        const nextTool=t>=55?'VISTA FINAL · ATARDECER':'MESA DE TRABAJO · 256 × 144 PX';
         if(nextTool!==tool){$('toolLabel').textContent=nextTool;tool=nextTool;}
-        if(seconds!==Math.floor(t)){$('time').textContent=timecode(t)+' / 0:42';seconds=Math.floor(t);}
+        if(seconds!==Math.floor(t)){$('time').textContent=timecode(t)+' / 0:58';seconds=Math.floor(t);}
         if(document.activeElement!==seek||!playing){seek.value=t;seek.setAttribute('aria-valuetext',timecode(t)+', '+title);}
         if(playing!==lastStatus){play.textContent=playing?'Ⅱ Pausar':'▶ Reproducir';lastStatus=playing;}
       }
-      function jump(t){current=clamp(t,0,T);terminal=current===T?3:0;paint(current);update(current);}
+      function jump(t){current=clamp(t,0,T);terminal=current===T?3:0;renderWorkshop(current);update(current);}
       seek.addEventListener('input',()=>{playing=false;jump(Number(seek.value));});
       play.addEventListener('click',()=>{playing=!playing;update(current);});
       $('replay').addEventListener('click',()=>{playing=true;jump(0);});
@@ -3333,11 +3308,237 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin
           const rate=Number(speed.value);
           if(current<T){current=Math.min(T,current+elapsed*rate);if(current===T)terminal=3;}
           else terminal+=elapsed*rate;
-          paint(current);update(current);
+          renderWorkshop(current);update(current);
         }
         if(!playing)lastPaint=now;
         requestAnimationFrame(run);
       }
+      // Stage layer sprites are diffs of the native pixel art, with no screenshot fades on drop.
+      const studio=$('studio-view'), desk=studio.getContext('2d',{alpha:false});
+      const SW=336, SH=189, artX=72, artY=21, trayX=35, trayY=148;
+      const pieces={}, townLights=[];
+      const roomWork=copy(editor);
+      let prevPart=copy(roomWork);
+      drawArchitecture(roomWork,P,false,true,(key,next)=>{
+        pieces[key]=cut(prevPart,next);prevPart=copy(next);
+      });
+      // The render pass for the displayed window includes linen drapes in the same draggable layer.
+      const curtained=copy(roomWork);drawRealisticCurtains(curtained,P,0);
+      const windowMix=surface();const windowBrush=windowMix.getContext('2d');
+      windowBrush.drawImage(pieces.ventanal,0,0);windowBrush.drawImage(cut(roomWork,curtained),0,0);pieces.ventanal=windowMix;
+      pieces.cielo=cut(editor,sky);
+      pieces.cordillera=cut(sky,mountains);
+      const town=copy(mountains);
+      let townPrev=copy(town);
+      drawSantiagoSkyline(town,P,false,false,(key,next)=>{
+        pieces[key]=cut(townPrev,next);townPrev=copy(next);
+      },(x,y,c)=>townLights.push([x,y,c]));
+      pieces.techos=cut(townPrev,town);
+      pieces.alfombra=rug;
+      const rects={
+        piso:[0,109,256,35,'PISO'],muro:[0,0,256,110,'MURO'],ventanal:[91,8,165,104,'VENTANAL'],
+        cielo:[96,8,157,68,'CIELO'],cordillera:[96,26,157,61,'CORDILLERA'],edificios:[96,67,154,31,'EDIFICIOS'],
+        torre:[165,39,15,50,'TORRE'],terraza:[96,75,156,36,'TERRAZA'],cuadro:[6,29,22,30,'CUADRO'],
+        citofono:[80,47,10,16,'CITÓFONO'],alfombra:[3,115,105,25,'ALFOMBRA']
+      };
+      const actions=[
+        {a:1.10,b:2.90,id:'piso'}, {a:3.22,b:4.95,id:'muro'}, {a:5.32,b:6.95,id:'ventanal'},
+        {a:7.23,b:8.66,id:'cielo'}, {a:8.96,b:10.27,id:'cordillera'}, {a:10.57,b:12.02,id:'edificios'},
+        {a:12.36,b:13.79,id:'torre'}, {a:19.55,b:21.00,id:'terraza'}, {a:21.34,b:22.66,id:'cuadro'},
+        {a:22.98,b:24.26,id:'citofono'}, {a:24.57,b:25.82,id:'alfombra'}
+      ];
+      function pickupScale(box){return Math.min(1,39/box[2],15/box[3]);}
+      const center=id=>{const [x,y,w,h]=rects[id];return [artX+x+w/2,artY+y+h/2];};
+      const buttonsY={mover:37,modelo:56,escala:75,copiar:94,pegar:113};
+      const keyframes=[
+        [0,45,23], [.52,21,37],[.73,21,37],
+        ...actions.filter(d=>d.a<14).flatMap(d=>[[d.a,trayX,trayY],[d.b,...center(d.id)]]),
+        [14.14,artX+111,artY+74],[14.43,artX+121,artY+81],
+        [15.28,21,94],[15.55,21,94],[16.25,21,113],[16.52,21,113],
+        [17.18,artX+119,artY+78],[17.42,artX+119,artY+78],
+        [17.92,artX+153,artY+78],[18.05,artX+153,artY+78],
+        [18.42,artX+173,artY+63],[18.53,artX+173,artY+63],
+        [18.97,artX+218,artY+77],[19.07,artX+218,artY+77],
+        [19.35,21,37],
+        ...actions.filter(d=>d.a>=14).flatMap(d=>[[d.a,trayX,trayY],[d.b,...center(d.id)]])
+      ];
+      const kindList=[['mover','Mover'],['modelo','Pincel'],['escala','Escala'],['copiar','Copiar'],['pegar','Pegar']];
+      function locate(t,frames=keyframes){
+        for(let i=1;i<frames.length;i++){
+          const [a,x0,y0]=frames[i-1], [b,x1,y1]=frames[i];
+          if(t>b)continue; const q=beat(t,a,b);return [mix(x0,x1,q),mix(y0,y1,q)];
+        }
+        return frames.at(-1).slice(1);
+      }
+      function actionAt(t){return actions.find(d=>t>=d.a&&t<d.b);}
+      function nextPiece(t){return actions.find(d=>t<d.b);}
+      const dropIndex=Object.fromEntries(actions.map(d=>[d.id,d.b]));
+      const lightGroups=[[17.18,96,134],[17.92,134,166],[18.42,166,180],[18.97,180,252]];
+      function pasteAmount(t){return lightGroups.filter(g=>g[0]<=t).length;}
+      function prepArt(t){
+        ctx.imageSmoothingEnabled=false;lay(grid);
+        for(const id of ['cielo','cordillera','edificios','torre','techos','terraza','muro','cuadro','citofono','ventanal','piso','alfombra']){
+          if(t>=(id==='techos'?dropIndex.edificios:dropIndex[id]))lay(pieces[id]);
+        }
+        // Copy/paste adds only actual light pixels from the skyline, one group per click.
+        // Skip the pixels that would be hidden by the already installed frame or railing.
+        const terr=t>=dropIndex.terraza, win=t>=dropIndex.ventanal;
+        for(const [at,l,r] of lightGroups){
+          if(t<at)continue;
+          for(const [x,y,c] of townLights){
+            if(x<l||x>=r||y>=96||win&&(x<105||x>244)||terr&&(y>=75&&y<=77||y>77&&(x-102)%8===0||y>=95))continue;
+            ctx.fillStyle='rgb('+c.join(',')+')';ctx.fillRect(x,y,1,1);
+          }
+        }
+      }
+      function studioText(g,s,x,y,size=6,c='#fff0d9',align='left'){
+        g.fillStyle=c;g.font='700 '+size+'px ui-monospace, monospace';g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y);
+      }
+      function icon(g,id,x,y){
+        g.save();g.translate(x,y);g.strokeStyle='#ead8d1';g.lineWidth=.75;g.lineJoin='round';g.lineCap='round';
+        g.beginPath();
+        if(id==='mover'){
+          g.moveTo(-4,0);g.lineTo(4,0);g.moveTo(0,-4);g.lineTo(0,4);
+          for(let i=0;i<4;i++){g.save();g.rotate(i*Math.PI/2);g.moveTo(2,-1.7);g.lineTo(4,0);g.lineTo(2,1.7);g.restore();}
+        }else if(id==='modelo'){
+          g.moveTo(-4,4);g.lineTo(-2,-1);g.lineTo(2,-5);g.lineTo(4,-3);g.lineTo(0,1);g.closePath();
+        }else if(id==='escala'){
+          g.rect(-4,-4,8,8);g.moveTo(-2,2);g.lineTo(2,-2);g.lineTo(2,0);g.moveTo(2,-2);g.lineTo(0,-2);
+        }else if(id==='copiar'){
+          g.rect(-4,-4,6,7);g.rect(-1,-1,6,6);
+        }else{
+          g.rect(-4,-3,8,8);g.moveTo(-2,-4);g.lineTo(2,-4);g.lineTo(2,-2);g.lineTo(-2,-2);g.closePath();
+        }
+        g.stroke();g.restore();
+      }
+      function stageCursor(g,x,y,down,t){
+        if(x<1||x>SW-3||y<3||y>SH-3)return;
+        g.save();g.translate(x,y);
+        if(down){g.strokeStyle='#ffd483dd';g.lineWidth=.58;g.beginPath();g.arc(0,0,2.5+.6*(1+Math.cos(t*14)),0,Math.PI*2);g.stroke();}
+        g.beginPath();g.moveTo(0,0);g.lineTo(0,7.9);g.lineTo(2.1,6);g.lineTo(3.5,8.5);g.lineTo(4.9,7.6);g.lineTo(3.5,5.4);g.lineTo(6.4,5.15);g.closePath();
+        g.lineWidth=1.22;g.strokeStyle='#17121b';g.lineJoin='round';g.stroke();
+        g.fillStyle=down?'#ffde94':'#fff6e4';g.fill();g.restore();
+      }
+      function drawPiece(g,id,x,y,k,outline){
+        const [sx,sy,w,h]=rects[id];
+        const ww=w*k,hh=h*k;
+        g.imageSmoothingEnabled=false;
+        g.drawImage(pieces[id],sx,sy,w,h,Math.round(x-ww/2),Math.round(y-hh/2),ww,hh);
+        if(outline){g.strokeStyle='#ffe2a0';g.lineWidth=.47;g.setLineDash([1.8,1.25]);g.strokeRect(x-ww/2-.4,y-hh/2-.4,ww+.8,hh+.8);g.setLineDash([]);}
+      }
+      function placedMark(g,id,t){
+        const [x,y,w,h]=rects[id], a=1-beat(t,dropIndex[id],dropIndex[id]+.28);
+        g.save();g.globalAlpha=a;g.strokeStyle='#ffdf94';g.lineWidth=.65;
+        g.strokeRect(artX+x+.3,artY+y+.3,w-.6,h-.6);g.restore();
+      }
+      const laterPaths=[
+        [25.82,...center('alfombra')],[26.18,21,37],[26.42,21,37],[27.72,224,87],
+        [28.01,21,75],[28.30,21,75],[29.24,artX+133,artY+24],[30.09,artX+103,artY+23],
+        [31.44,artX+57,artY+63],[31.72,artX+57,artY+63],
+        [33.03,21,56],[33.32,21,56],[34.03,artX+20,artY+42],
+        [34.3,artX+54,artY+34],
+        ...Array.from({length:21},(_,i)=>[34.31+i*.144, artX+points['orn'+i][0],artY+points['orn'+i][1]]),
+        [37.85,artX+100,artY+41],[38.10,artX+56,artY+21],[38.4,artX+56,artY+21],
+        [39.05,artX+56,artY+26],[40.95,artX+75,artY+104],
+        [42.05,21,37],[42.31,21,37],[43.1,artX+145,artY+108],
+        [44.40,artX+215,artY+133],[45.17,artX+170,artY+20],[46.3,artX+51,artY+125],
+        [47.95,artX+176,artY+55],[50.35,artX+225,artY+48],[52.55,artX+154,artY+115],
+        [54.32,artX+200,artY+116],[55,33,15]
+      ];
+      function editorFrame(t,sceneTime){
+        const early=t<26, active=early?actionAt(t):null, pending=early?nextPiece(t):null;
+        const afterDrop=early&&actions.find(q=>t>=q.b&&t<q.b+.28);
+        const mode=t<.52?'':t<15.28?'mover':t<16.25?'copiar':t<19.35?'pegar':t<28.01?'mover':t<33.03?'escala':t<42.05?'modelo':'mover';
+        let [mx,my]=early?locate(t):locate(t,laterPaths);
+        if(t>=48&&t<55&&mouse){const q=beat(t,48,48.6)*(1-beat(t,54.25,55));mx=mix(mx,artX+mouse.x,q);my=mix(my,artY+mouse.y,q);}
+        const click=active||[.52,15.28,16.25,17.18,17.92,18.42,18.97,19.35,26.18,28.01,33.03,42.05].some(a=>t>=a&&t<a+.19);
+        desk.save();desk.scale(4,4);
+        desk.fillStyle='#120f18';desk.fillRect(0,0,SW,SH);
+        desk.fillStyle='#231b27';desk.fillRect(0,0,SW,15);
+        for(let i=0;i<3;i++){desk.fillStyle=['#f78283','#f3b46d','#89c99e'][i];desk.beginPath();desk.arc(8+i*5,7.5,1.25,0,6.3);desk.fill();}
+        studioText(desk,'NAVIDAD_SANTIAGO.px',27,7.8,6,'#ecd6cd');
+        studioText(desk,'LIENZO 256 × 144',327,7.8,5.6,'#b99eaa','right');
+        desk.fillStyle='#231c27';desk.fillRect(5,20,60,148);
+        desk.strokeStyle='#544454';desk.lineWidth=.45;desk.strokeRect(5,20,60,148);
+        studioText(desk,'HERRAMIENTAS',10,27.5,5.3,'#c4aebf');
+        for(const [id,label] of kindList){
+          const y=buttonsY[id], on=id===mode;
+          desk.fillStyle=on?'#5c402a':'#302535';desk.fillRect(9,y-6.5,52,13);
+          if(on){desk.strokeStyle='#e9b777';desk.strokeRect(9,y-6.5,52,13);}
+          icon(desk,id,17,y+.1);studioText(desk,label,25,y+.15,6.4,on?'#ffdda2':'#ead8d1');
+        }
+        desk.fillStyle='#352839';desk.fillRect(9,127,52,37);
+        studioText(desk,t>=14.10&&t<19.45?'PORTAPAPELES':'CAPAS',13,132,5.3,'#c6afbf');
+        if(pending&&!(t>=14.10&&t<19.45)){
+          const b=rects[pending.id];
+          if(!active)drawPiece(desk,pending.id,trayX,trayY,pickupScale(b),false);
+          studioText(desk,b[4],35,159.5,4.8,'#ffdaa1','center');
+        } else if(t>=14.10&&t<19.45){
+          desk.strokeStyle='#a6815c';desk.setLineDash([1.5,1]);desk.strokeRect(22,140,26,12);desk.setLineDash([]);
+          if(t>=15.28){for(let i=0;i<10;i++){desk.fillStyle=i%2?'#ffe5ab':'#eaaf60';desk.fillRect(25+(i%5)*4,143+Math.floor(i/5)*4,2,2);}}
+          studioText(desk,t<15.28?'SELECCIÓN':pasteAmount(t)+' / 4 PEGADOS',35,159.5,4.8,'#ffdaa1','center');
+        } else {
+          studioText(desk,t<33?'PINO':t<42?'ADORNOS':t<48?'UTILERÍA':'PERSONAJES',35,147,5.25,'#ffdaa1','center');
+          for(let i=0;i<4;i++){desk.fillStyle=['#cc4d63','#f2bc71','#6ba287','#75acd4'][i];desk.fillRect(20+i*8,153,6,4);}
+        }
+        desk.fillStyle='#100d16';desk.fillRect(artX-2,artY-2,W+4,H+4);
+        desk.imageSmoothingEnabled=false;desk.drawImage(scene,artX,artY,W,H);
+        desk.imageSmoothingEnabled=true;desk.drawImage(overlay,artX,artY,W,H);
+        if(t>=14.1&&t<16.56){
+          const b=beat(t,14.14,14.45);desk.strokeStyle='#ffe1a0';desk.lineWidth=.55;desk.setLineDash([1.4,1]);
+          desk.strokeRect(artX+109,artY+72,Math.max(.2,15*b),Math.max(.2,9*b));desk.setLineDash([]);
+          for(let z=0;z<5;z++){desk.fillStyle=z%2?'#f7d68f':'#edac5d';desk.fillRect(artX+111+z*2,artY+75+z%2,1,1);}
+        }
+        for(const [at,l,r] of lightGroups){
+          if(t<at||t>=at+.40)continue;desk.save();desk.globalAlpha=1-beat(t,at,at+.4);
+          desk.strokeStyle='#ffd688';desk.lineWidth=.65;desk.strokeRect(artX+l+.4,artY+(l===166?40:68),r-l-1,l===166?49:24);desk.restore();
+        }
+        if(afterDrop)placedMark(desk,afterDrop.id,t);
+        if(active){
+          const part=rects[active.id], u=clamp((t-active.a)/(active.b-active.a),0,1);
+          const scaleAt=u<.08?0:beat(u,.08,.88), k=mix(pickupScale(part),1,scaleAt);
+          desk.save();desk.beginPath();desk.rect(5,16,SW-10,154);desk.clip();
+          drawPiece(desk,active.id,mx,my,k,true);desk.restore();
+        }
+        desk.fillStyle='#231b27';desk.fillRect(5,172,326,12);
+        let status=active?'ARRASTRANDO: '+rects[active.id][4]:afterDrop?'CAPA COLOCADA: '+rects[afterDrop.id][4]:'EDITANDO LA ESCENA';
+        if(t>=14.10&&t<15.28)status='SELECCIONA UNA MUESTRA DE LUCES';
+        else if(t>=15.28&&t<16.25)status='COPIAR · MUESTRA DE VENTANAS';
+        else if(t>=16.25&&t<19.35)status='PEGAR · LUCES DE LA CIUDAD';
+        else if(t>=28.01&&t<33.03)status='ESCALA · AJUSTAR EL PINO';
+        else if(t>=33.03&&t<42.05)status='PINCEL · ADORNOS Y BRILLOS';
+        else if(t>=48)status='MOVER · LLEGAN LOS PERSONAJES';
+        studioText(desk,status,10,178.1,6.2,'#edcbaa');
+        studioText(desk,num(Math.floor(t))+' / 58 S',324,178.1,5.4,'#b99eaa','right');
+        if(t<55.25)stageCursor(desk,mx,my,click,t);
+        desk.restore();
+      }
+      const seams=[[26,8],[33,15],[42,24],[48,30],[56,39],[58,42]];
+      function oldTime(t){
+        for(let i=1;i<seams.length;i++){
+          const [ta,a]=seams[i-1],[tb,b]=seams[i];
+          if(t<=tb)return mix(a,b,clamp((t-ta)/(tb-ta),0,1));
+        }
+        return 42;
+      }
+      function renderWorkshop(t){
+        const artTime=oldTime(t);
+        if(t<26.30){
+          overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
+          prepArt(Math.min(25.99,t));
+          if(t>=26){ // Tiny handoff from the last edit to the original comparison view.
+            const working=surface();working.getContext('2d').drawImage(scene,0,0);
+            paintScene(artTime);lay(working,1-beat(t,26,26.30));
+          }
+        }else paintScene(artTime);
+        if(t<57.60)editorFrame(t,artTime);
+        if(t>=55.8){
+          desk.save();desk.scale(4,4);
+          desk.globalAlpha=beat(t,55.8,57.60);desk.imageSmoothingEnabled=false;
+          desk.drawImage(scene,0,0,SW,SH);desk.restore();
+        }
+      }
+
       jump(0);
       requestAnimationFrame(run);
 
